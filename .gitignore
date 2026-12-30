@@ -1,0 +1,8 @@
+# 临时截图/调试输出
+.screenshots/
+
+# 系统/编辑器
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
