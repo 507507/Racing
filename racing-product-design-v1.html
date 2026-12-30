@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Racing 产品设计方案 · 首页流程 / 单关卡 / 操控与名次 / 障碍 / 存档记录</title>
+<style>
+  :root{
+    --paper:#f6f1e4;
+    --paper2:#fffdf6;
+    --ink:#191410;
+    --ink2:#4a3f36;
+    --ink3:#7c6d60;
+    --rule:#ddd0b4;
+    --orange:#d9551b;
+    --sun:#ef9f2f;
+    --purple:#4a2350;
+    --teal:#17646a;
+    --red:#c8321c;
+    --green:#3f7d4a;
+    --blue:#2f5f8a;
+    --sans:"Helvetica Neue",Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);font-size:15.5px;line-height:1.8;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--orange);text-decoration:none;border-bottom:1px solid rgba(217,85,27,.35)}
+  a:hover{border-bottom-color:var(--orange)}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
+  .layout{display:grid;grid-template-columns:214px minmax(0,1fr);gap:52px;align-items:start}
+
+  /* ---------- 封面 ---------- */
+  header.cover{
+    background:
+      radial-gradient(70% 55% at 74% 30%, rgba(255,210,74,.36) 0%, rgba(255,210,74,0) 58%),
+      radial-gradient(120% 90% at 50% 118%, rgba(239,159,47,.55) 0%, rgba(239,159,47,0) 55%),
+      linear-gradient(180deg,#241536 0%,#5b1f4d 42%,#a8373f 72%,#d9551b 100%);
+    color:#fff;padding:74px 0 0;position:relative;overflow:hidden;
+  }
+  header.cover::before{
+    content:"";position:absolute;right:7%;top:64px;width:190px;height:190px;border-radius:50%;
+    background:radial-gradient(circle at 50% 50%, #ffd24a 0%, #ef9f2f 58%, rgba(239,159,47,0) 72%);
+    opacity:.85;
+  }
+  header.cover::after{
+    content:"";position:absolute;left:50%;bottom:-120px;transform:translateX(-50%);
+    width:78%;height:240px;background:#15100f;
+    clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);opacity:.9;
+  }
+  .cover-inner{position:relative;z-index:2;padding-bottom:92px}
+  .kicker{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.26em;text-transform:uppercase;
+    opacity:.86;margin-bottom:18px;
+  }
+  h1.title{
+    font-size:clamp(34px,5.1vw,58px);line-height:1.1;margin:0 0 18px;font-weight:800;
+    letter-spacing:-.015em;text-shadow:0 3px 0 rgba(0,0,0,.2);
+    max-width:820px;
+  }
+  h1.title em{font-style:normal;color:#ffd48a}
+  .sub{font-size:clamp(15px,1.6vw,19px);max-width:760px;opacity:.95;margin:0 0 26px}
+  .meta{
+    display:flex;flex-wrap:wrap;gap:9px 24px;font-family:var(--mono);font-size:12px;
+    letter-spacing:.04em;opacity:.9;
+  }
+  .meta b{font-weight:600}
+
+  /* ---------- 摘要 ---------- */
+  .tldr{
+    background:var(--paper2);border:1px solid var(--rule);border-top:6px solid var(--ink);
+    margin:-54px 0 0;position:relative;z-index:5;padding:28px 34px 24px;
+    box-shadow:0 14px 34px rgba(43,29,20,.1);
+  }
+  .tldr h2{margin:0 0 12px;font-size:19px;letter-spacing:.02em}
+  .tldr ul{margin:0;padding-left:20px}
+  .tldr li{margin:7px 0}
+  .tldr li b{background:linear-gradient(transparent 62%,rgba(239,159,47,.45) 62%)}
+
+  /* ---------- 目录 ---------- */
+  nav.toc{position:sticky;top:24px;font-size:13px;padding-top:6px}
+  nav.toc .t{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+  nav.toc a{
+    display:block;padding:5px 0 5px 12px;color:var(--ink2);border:0;border-left:2px solid var(--rule);
+    line-height:1.45;
+  }
+  nav.toc a:hover{color:var(--ink);border-left-color:var(--sun)}
+  nav.toc a.on{color:var(--orange);border-left-color:var(--orange);font-weight:700}
+
+  /* ---------- 章节 ---------- */
+  main{padding:60px 0 40px;min-width:0}
+  section{margin-bottom:64px;scroll-margin-top:24px}
+  .sec-num{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.2em;color:var(--orange);
+    text-transform:uppercase;margin-bottom:6px;
+  }
+  h2{font-size:clamp(23px,2.6vw,31px);line-height:1.24;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+  h2 + .lede{color:var(--ink2);font-size:16px;margin:0 0 24px;max-width:840px}
+  h3{font-size:18.5px;margin:34px 0 10px;font-weight:700;letter-spacing:.01em}
+  h3::before{content:"■";color:var(--sun);font-size:10px;margin-right:8px;vertical-align:2px}
+  h4{font-size:15px;margin:22px 0 6px;font-weight:700;color:var(--ink)}
+  p{margin:10px 0}
+  ul,ol{padding-left:22px;margin:10px 0}
+  li{margin:5px 0}
+  .small{font-size:13px;color:var(--ink3)}
+  .tiny{font-size:12px;color:var(--ink3);font-family:var(--mono);letter-spacing:.02em}
+  code{
+    font-family:var(--mono);font-size:.86em;background:rgba(25,20,16,.07);
+    padding:1px 5px;border-radius:3px;white-space:nowrap;
+  }
+  pre{
+    background:#191410;color:#f3e9d6;padding:18px 20px;overflow-x:auto;
+    font-family:var(--mono);font-size:12.4px;line-height:1.72;margin:14px 0;
+    border-left:4px solid var(--orange);
+  }
+  pre code{background:none;padding:0;white-space:pre;font-size:1em}
+  .k{color:#f2a65a}.s{color:#9ecf8f}.c{color:#9c8f7c}.n{color:#8fc7e8}
+
+  /* ---------- 表格 ---------- */
+  .tablewrap{overflow-x:auto;margin:16px 0;border:1px solid var(--rule);background:var(--paper2)}
+  table{border-collapse:collapse;width:100%;font-size:13.3px;min-width:620px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+  th{
+    font-family:var(--mono);font-size:10.8px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink3);background:#f0e9d8;font-weight:600;white-space:nowrap;
+  }
+  tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:rgba(239,159,47,.06)}
+  td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.mid{white-space:nowrap}
+
+  /* ---------- 提示块 ---------- */
+  .callout{
+    margin:18px 0;padding:16px 20px 14px;background:var(--paper2);
+    border:1px solid var(--rule);border-left:5px solid var(--orange);
+  }
+  .callout .ct{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--orange);margin-bottom:5px}
+  .callout p:last-child{margin-bottom:0}
+  .callout.dev{border-left-color:var(--teal)}
+  .callout.dev .ct{color:var(--teal)}
+  .callout.risk{border-left-color:var(--red);background:#fff8f4}
+  .callout.risk .ct{color:var(--red)}
+  .callout.why{border-left-color:var(--purple)}
+  .callout.why .ct{color:var(--purple)}
+
+  /* ---------- 标签 ---------- */
+  .tag{
+    display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+    padding:1px 7px;border:1px solid currentColor;border-radius:2px;white-space:nowrap;
+    vertical-align:1px;
+  }
+  .tag.p0{color:var(--red)}
+  .tag.p1{color:var(--orange)}
+  .tag.p2{color:var(--blue)}
+  .tag.no{color:var(--ink3)}
+  .tag.ok{color:var(--green)}
+
+  /* ---------- 流程图 ---------- */
+  .flowmap{
+    background:var(--paper2);border:1px solid var(--rule);padding:22px 22px 18px;margin:18px 0;
+  }
+  .flowmap svg{display:block;width:100%;height:auto}
+  .flow-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0}
+  .fnode{
+    display:inline-flex;flex-direction:column;justify-content:center;min-height:50px;
+    padding:8px 14px;border:2px solid var(--ink);background:#fff;line-height:1.25;
+    font-weight:700;font-size:13px;box-shadow:3px 3px 0 rgba(25,20,16,.16);
+  }
+  .fnode small{display:block;font-family:var(--mono);font-size:9.5px;font-weight:400;color:var(--ink3);letter-spacing:.06em;margin-top:2px}
+  .fnode.home{background:var(--purple);color:#fff;border-color:var(--purple)}
+  .fnode.home small{color:rgba(255,255,255,.7)}
+  .fnode.race{background:var(--orange);color:#fff;border-color:var(--orange)}
+  .fnode.race small{color:rgba(255,255,255,.75)}
+  .fnode.dim{background:#f0e9d8;color:var(--ink2);border-color:var(--ink3);box-shadow:none}
+  .farrow{font-family:var(--mono);font-size:17px;color:var(--ink3);padding:0 2px}
+  .fnote{font-size:12px;color:var(--ink3);margin:2px 0 14px}
+  .fnote b{color:var(--ink2)}
+
+  /* ---------- 线框图 ---------- */
+  .wires{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:20px 0}
+  .wire{background:#15100f;border-radius:24px;padding:9px;box-shadow:0 10px 22px rgba(25,20,16,.18)}
+  .wire .screen{
+    border-radius:17px;min-height:440px;padding:15px 14px;color:#fdf7ea;position:relative;
+    background:
+      radial-gradient(90% 55% at 50% 92%, rgba(239,159,47,.42), rgba(239,159,47,0) 62%),
+      linear-gradient(180deg,#241536 0%,#5b1f4d 46%,#a8373f 74%,#d9551b 100%);
+    overflow:hidden;
+  }
+  .wire .screen::after{
+    content:"";position:absolute;left:50%;bottom:-48px;transform:translateX(-50%);
+    width:76%;height:150px;background:#191410;clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);opacity:.8;
+  }
+  .wire .wtop{font-family:var(--mono);font-size:9px;letter-spacing:.18em;opacity:.7;display:flex;justify-content:space-between}
+  .wire h4{font-size:18px;line-height:1.15;margin:18px 0 3px;font-style:italic;text-shadow:0 2px 0 rgba(0,0,0,.25);position:relative;z-index:2}
+  .wire .wsub{font-size:9.5px;letter-spacing:.08em;opacity:.8;margin-bottom:16px;position:relative;z-index:2}
+  .wbtn{
+    position:relative;z-index:2;display:block;border:2px solid #191410;padding:8px 10px;
+    font-size:11.5px;font-weight:800;font-style:italic;color:#191410;background:#fdf7ea;
+    box-shadow:0 3px 0 #191410;margin:8px 0;text-align:left;line-height:1.2;
+  }
+  .wbtn small{display:block;font-family:var(--mono);font-style:normal;font-weight:400;font-size:8.5px;opacity:.68;margin-top:2px}
+  .wbtn.primary{background:#ffd24a;font-size:13px;padding:10px}
+  .wbtn.ghost{background:rgba(253,247,234,.16);color:#fdf7ea;border-color:rgba(253,247,234,.7);box-shadow:0 3px 0 rgba(25,20,16,.8)}
+  .wbtn.off{background:#8a8176;color:#d8d2c6;border-color:#191410;box-shadow:0 3px 0 #191410}
+  .wfoot{position:absolute;left:14px;right:14px;bottom:12px;z-index:2;font-family:var(--mono);font-size:8.5px;opacity:.8;display:flex;justify-content:space-between}
+  .wcard{position:relative;z-index:2;background:rgba(25,20,16,.42);border:1px solid rgba(253,247,234,.28);padding:8px 9px;margin:7px 0;font-size:9.5px;line-height:1.5}
+  .wcard b{color:#ffd24a}
+  .wseg{display:flex;gap:4px;position:relative;z-index:2;margin:6px 0 10px}
+  .wseg i{flex:1;height:20px;border:1px solid rgba(253,247,234,.6);font-style:normal;font-family:var(--mono);font-size:8px;display:flex;align-items:center;justify-content:center}
+  .wseg i.on{background:#ffd24a;color:#191410;border-color:#191410;font-weight:700}
+  .wmedal{width:38px;height:38px;border-radius:50%;background:#ffd24a;border:3px solid #191410;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#191410;position:relative;z-index:2;margin:2px 0 4px}
+  .wrow{position:relative;z-index:2;display:flex;justify-content:space-between;font-size:9.5px;padding:4px 0;border-bottom:1px dashed rgba(253,247,234,.25)}
+  .wrow span:last-child{color:#ffd24a;font-family:var(--mono)}
+  .wlock{position:relative;z-index:2;opacity:.5;font-size:9px;border:1px dashed rgba(253,247,234,.35);padding:5px 7px;margin-top:6px}
+
+  /* ---------- 时间轴 ---------- */
+  .trackbar{
+    position:relative;height:46px;border:2px solid var(--ink);display:flex;margin:28px 0 12px;
+    background:#fff;
+  }
+  .trackbar .act{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:#191410;border-right:2px solid var(--ink)}
+  .trackbar .act:last-child{border-right:0}
+  .trackbar .a1{width:23.8%;background:#f4d9a6}
+  .trackbar .a2{width:39.1%;background:#efb37a}
+  .trackbar .a3{width:37.1%;background:#e08a6b}
+  .tdot{position:absolute;top:-7px;width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);background:#fff;transform:translateX(-50%)}
+  .tdot.heavy{background:var(--red)}
+  .tdot.medium{background:var(--orange)}
+  .tdot.light{background:var(--sun)}
+  .tdot.reward{background:var(--teal)}
+  .tlabel{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--ink3);margin-bottom:4px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--ink3);margin:8px 0 0}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid var(--ink);margin-right:4px;vertical-align:0}
+
+  /* ---------- 其他 ---------- */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .stat{background:var(--paper2);border:1px solid var(--rule);padding:14px 16px}
+  .stat .v{font-size:26px;font-weight:800;line-height:1.1;color:var(--orange);font-variant-numeric:tabular-nums}
+  .stat .l{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-top:4px}
+  .pill{display:inline-block;background:#f0e9d8;border:1px solid var(--rule);padding:2px 8px;font-size:11.5px;margin:2px 4px 2px 0;white-space:nowrap}
+  ul.check{list-style:none;padding-left:0}
+  ul.check li{padding-left:24px;position:relative}
+  ul.check li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:900}
+  ul.cross{list-style:none;padding-left:0}
+  ul.cross li{padding-left:24px;position:relative}
+  ul.cross li::before{content:"×";position:absolute;left:0;color:var(--red);font-weight:900}
+  .hr{height:1px;background:var(--rule);margin:36px 0}
+  footer.doc{border-top:4px solid var(--ink);margin-top:30px;padding:26px 0 50px;font-size:12px;color:var(--ink3)}
+  footer.doc b{color:var(--ink2)}
+
+  @media (max-width:960px){
+    .layout{grid-template-columns:1fr;gap:0}
+    nav.toc{position:static;display:none}
+    .wires{grid-template-columns:1fr}
+    .grid2,.grid3{grid-template-columns:1fr}
+    header.cover::before{width:130px;height:130px;right:4%}
+  }
+  @media (max-width:560px){
+    body{font-size:15px}
+    .wrap{padding:0 16px}
+    .cover-inner{padding-bottom:142px}
+    .meta{font-size:10.5px;gap:6px 16px}
+    .tldr{padding:22px 18px;margin-top:-44px}
+    table{font-size:12.6px}
+    th,td{padding:8px 9px}
+    .fnode{font-size:12px;padding:7px 10px}
+    .flowmap{overflow-x:auto}
+    .flowmap svg{width:760px;max-width:none}
+    .flowmap::before{
+      content:"← 左右滑动查看完整状态机 →";display:block;
+      font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+      color:var(--ink3);margin-bottom:8px;white-space:nowrap;
+    }
+  }
+  @media print{
+    body{background:#fff}
+    header.cover{background:#241536 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    nav.toc{display:none}
+    .layout{display:block}
+    .tldr{box-shadow:none;margin-top:0}
+    section{page-break-inside:auto}
+    .tablewrap,table{page-break-inside:auto}
+    tr{page-break-inside:avoid}
+    thead{display:table-header-group}
+    pre{white-space:pre-wrap;word-break:break-all;font-size:10.6px;line-height:1.55}
+    .callout,.flowmap,.wire{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="wrap cover-inner">
+    <div class="kicker">Product Design / Arcade Racing / 2026 Q4</div>
+    <h1 class="title">从「点开就开跑」<br>到「一整局游戏」</h1>
+    <p class="sub">Racing 三轮车乱斗竞速 · 首页流程、单关卡、操控与名次、障碍系统、存档与闯关记录的产品设计。目标是让玩家在加载完成后先做选择，让名次能被玩家的每一次转向、刹车、踹击解释清楚。</p>
+    <div class="meta">
+      <span>基线 <b>v2 / 64bdd7a</b></span>
+      <span>载体 <b>racing-demo.html（1,691 行）</b></span>
+      <span>约束 <b>单文件 · 零依赖 · 离线</b></span>
+      <span>版本 <b>v1.0</b></span>
+      <span>日期 <b>2026-12-30</b></span>
+      <span>作者 <b>产品经理</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tldr">
+    <h2>结论先行</h2>
+    <ul>
+      <li><b>加载后先进首页</b>：新游戏 / 继续游戏 / 设置 / 闯关记录。本期只有一关，但流程、存档、记录都按「以后会加关」的结构设计，后续不用推倒重来。</li>
+      <li><b>继续游戏 = 恢复中断的比赛</b>：比赛中每 2 秒、暂停、切后台自动存一份快照到 <code>localStorage</code>；恢复后位置、速度、名次、计时、障碍状态都接上，不是重新开一局。</li>
+      <li><b>胜负改成按最终名次判定</b>：第 1 金、第 2 银、第 3 铜、第 4 未晋级。现在「只要玩家冲线就按胜利结算」的逻辑必须删掉，这是「输赢和操作无关」最直接的原因之一。</li>
+      <li><b>操控从「一直推着摇杆」改成「转向 + 油门锁定 + 刹车/漂移 + 左右踹」</b>：每个动作都能折算成秒数，干净跑和乱撞跑的差距拉到 12–16 秒，足以跨越 2–3 个名次。</li>
+      <li><b>18 组障碍/奖励铺在 13,800 单位的三段式赛道上</b>：有预警、有安全线、重障碍不放在盲弯、终点前 600 单位不设障；风险线给氮气/跳台，安全线更慢。</li>
+      <li><b>文档包含</b>：页面状态机与线框、单关卡节奏、操控时间账、障碍类型与出现表、存档 JSON 结构、HUD 规范、按 v2 行号标注的改动范围、30+ 条验收用例。</li>
+    </ul>
+    <p class="small" style="margin:12px 0 0">窄屏阅读：状态机与表格可左右滑动；打印/导出 PDF 会自动分页。</p>
+  </div>
+
+  <div class="layout">
+    <nav class="toc" aria-label="目录">
+      <div class="t">Contents</div>
+      <a href="#s1">01　市场怎么做</a>
+      <a href="#s2">02　现状诊断</a>
+      <a href="#s3">03　目标与原则</a>
+      <a href="#s4">04　首页与流程</a>
+      <a href="#s5">05　单关卡设计</a>
+      <a href="#s6">06　操控与名次</a>
+      <a href="#s7">07　障碍与奖励</a>
+      <a href="#s8">08　存档与记录</a>
+      <a href="#s9">09　HUD 与视觉</a>
+      <a href="#s10">10　技术落地范围</a>
+      <a href="#s11">11　验收标准</a>
+      <a href="#s12">12　分期与风险</a>
+      <a href="#s13">13　来源</a>
+    </nav>
+
+    <main>
+
+      <!-- ==================== 01 ==================== -->
+      <section id="s1">
+        <div class="sec-num">Section 01</div>
+        <h2>市场怎么做：首页、继续、记录、操控、障碍</h2>
+        <p class="lede">调研只回答一个问题：手机端街机/乱斗赛车，哪些做法已经被反复验证、而且能在单文件 Canvas 2D 里低成本复现。结论不是「抄一个 UI」，而是找出「玩家为什么愿意再跑一局」。</p>
+
+        <h3>1.1　取样与对照</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>作品</th><th>首页 / 流程</th><th>继续与存档</th><th>记录</th><th>操控与障碍</th><th>可借结论</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><b>Beach Buggy Racing 2</b><br><span class="tiny">手机 / 街机卡丁</span></td>
+                <td>主菜单把「继续比赛 / 赛事选择」放最前，车辆与升级是次级入口；设置里可选触摸、方向键、重力三种转向<sup>[1]</sup>。</td>
+                <td>单机进度自动保存；中断后回到主菜单继续。</td>
+                <td>赛事完成度、车辆收集。</td>
+                <td>车辆默认自动前进，没有油门键；刹车+转向触发 powerslide<sup>[1][2]</sup>。赛道有木箱、油渍、跳台等可读障碍。</td>
+                <td><b>自动前进 + 刹车漂移</b>能把手机上的操作压到「转向 + 一个技能键」，但速度感仍然来自走线。</td>
+              </tr>
+              <tr>
+                <td><b>Asphalt 9</b><br><span class="tiny">手机 / 写实街机</span></td>
+                <td>生涯地图 + 赛事卡片；主界面信息密度高，但「下一场比赛」永远是最显眼的按钮。</td>
+                <td>本地进度 + 账号云存档；赛事内可中断重开。</td>
+                <td>生涯星级、车辆蓝图、赛事最佳。</td>
+                <td>TouchDrive 自动处理转向、加速和刹车，玩家只决定路线、氮气、漂移<sup>[3]</sup>；手动模式保留完整控制。</td>
+                <td><b>分层控制</b>：新手用辅助跑完，老手关辅助刷时间。辅助不是作弊，是入口。</td>
+              </tr>
+              <tr>
+                <td><b>Horizon Chase Turbo</b><br><span class="tiny">街机 / 伪 3D</span></td>
+                <td>世界地图 + 赛事节点，一关 2–4 分钟；赛前只选车，不选复杂参数。</td>
+                <td>关卡进度自动保存；重开成本低。</td>
+                <td>每关最佳名次、最佳时间、收集物。</td>
+                <td>只有加速、刹车、氮气三个输入<sup>[4]</sup>；弯道必须刹车，氮气是超车资源；油桶收集引导路线。</td>
+                <td><b>输入少，但每个输入都有明确后果</b>；记录让玩家愿意反复跑同一条赛道。</td>
+              </tr>
+              <tr>
+                <td><b>Hill Climb Racing</b><br><span class="tiny">手机 / 单拇指</span></td>
+                <td>主菜单只有继续、车辆、升级；一次点击就回到上次的车辆与地图。</td>
+                <td>账号云存档，换设备可恢复进度<sup>[5]</sup>；本地也自动保存。</td>
+                <td>每条赛道的最佳距离、金币。</td>
+                <td>两个踏板（油门/刹车），无转向；物理本身就是玩法，障碍是地形。</td>
+                <td><b>「继续」是留存基础设施</b>；记录只需要一个数字，也能驱动复玩。</td>
+              </tr>
+              <tr>
+                <td><b>Road Rash</b><br><span class="tiny">摩托 + 格斗 / 鼻祖</span></td>
+                <td>赛前在地图选赛事，赛后进车行；没有现代意义上的首页，但「局间整备」是流程核心。</td>
+                <td>初代用密码接关，后续主机版用电池/记忆卡存档。</td>
+                <td>按名次发奖金；<b>每场必须前 3 名才能晋级</b><sup>[6][7]</sup>。</td>
+                <td>油门/刹车/转向 + 左右拳脚；对手、车流、警察、落石都是障碍；摔车有修车费与逮捕代价。</td>
+                <td><b>名次门槛 + 局间整备</b>让「第几名」比「有没有到终点」重要；这正是本项目要补的。</td>
+              </tr>
+              <tr>
+                <td><b>TrackMania / Trials</b><br><span class="tiny">计时 / 记录驱动</span></td>
+                <td>赛道列表 + 奖牌门槛；主 CTA 是「下一块奖牌」。</td>
+                <td>本地最佳成绩。</td>
+                <td>铜/银/金/作者时间，个人最佳、世界纪录<sup>[8]</sup>。</td>
+                <td>操作固定，难度来自赛道与物理；重试零成本。</td>
+                <td><b>记录要有「下一次目标」</b>：奖牌、最佳时间、最佳分数，而不只是「通关」。</td>
+              </tr>
+              <tr>
+                <td><b>Mario Kart Tour</b><br><span class="tiny">手机 / 卡丁</span></td>
+                <td>杯赛选择 → 赛道 → 结算；赛前有车手/车辆/滑翔伞选择。</td>
+                <td>以账号与杯赛进度为主，不强调单局中途恢复。</td>
+                <td>杯赛星星、单局最佳、总分。</td>
+                <td>设置里有手动漂移、智能转向、自动道具等辅助<sup>[9]</sup>；漂移是核心超车手段。</td>
+                <td><b>辅助选项</b>能扩大受众；但核心记录必须区分「有没有用辅助」或至少不惩罚手动。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>1.2　五条能直接落地的结论</h3>
+        <div class="grid2">
+          <div class="stat"><div class="v">01</div><div class="l">一个主 CTA</div><p class="small" style="margin:8px 0 0">首页最显眼的必须是「新游戏 / 继续游戏」二选一；设置与记录是次级入口。手机首屏不要放车辆选择、难度、涂装。</p></div>
+          <div class="stat"><div class="v">02</div><div class="l">继续 = 恢复中断局</div><p class="small" style="margin:8px 0 0">移动端玩家随时会被电话、通知打断；自动存档 + 切后台保存 + 明确的「剩余进度」比「重新开始」更能留住一局。</p></div>
+          <div class="stat"><div class="v">03</div><div class="l">记录要能指向下一次</div><p class="small" style="margin:8px 0 0">只显示「已通关」没有复玩动力；至少要有最佳名次、最佳用时、最佳分数，以及最近 5 局的对比。</p></div>
+          <div class="stat"><div class="v">04</div><div class="l">操作做减法</div><p class="small" style="margin:8px 0 0">自动前进、油门锁定、刹车漂移、一个攻击键；把复杂度留给赛道和对手，而不是让拇指同时做三件事。</p></div>
+          <div class="stat"><div class="v">05</div><div class="l">障碍必须可读</div><p class="small" style="margin:8px 0 0">提前可见、有安全线、重障碍不在盲弯、终点前不设障；否则玩家会把失败归因于「游戏阴我」，而不是「我没操作好」。</p></div>
+          <div class="stat"><div class="v">06</div><div class="l">名次是唯一胜负</div><p class="small" style="margin:8px 0 0">Road Rash 的「前 3 晋级」证明：玩家理解的是名次，不是「完赛」。结算必须先说名次，再说时间与分数。</p></div>
+        </div>
+
+        <div class="callout why">
+          <div class="ct">对本案的取舍</div>
+          <p>不照搬 Asphalt 的车辆养成、不做 Mario Kart 的道具箱、不做 Hill Climb 的云存档。本期只取四件事：<b>有状态的继续按钮、名次门槛、自动存档、可读的障碍</b>。所有方案都必须在「三个文件、无网络、无构建」的前提下成立。</p>
+        </div>
+      </section>
+
+      <!-- ==================== 02 ==================== -->
+      <section id="s2">
+        <div class="sec-num">Section 02</div>
+        <h2>现状诊断：为什么输赢和操作「好像没关系」</h2>
+        <p class="lede">不是玩家开得不够快，而是当前版本没有把「操作」翻译成「名次」。下面每一条都能在 v2 源码里指出位置。</p>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>现象</th><th>代码事实（v2）</th><th>对体验的影响</th><th>优先级</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><b>点开直接开跑</b></td>
+                <td>启动末尾直接 <code>buildTrack(); createPhysics(); resetGame();</code>（L1685–1688），没有首页/加载页。</td>
+                <td>玩家没有「开始一局」的心理准备；也没有地方承载继续、记录、设置。</td>
+                <td><span class="tag p0">P0</span></td>
+              </tr>
+              <tr>
+                <td><b>完赛即胜利结算</b></td>
+                <td>玩家冲线立即 <code>endGame(true)</code>（L942）；结算标题硬编码 <code>win ? '你赢了！' : '对手先到终点'</code>（L1657）。只要玩家不是最后一个完赛（1–2 个 AI 已先到），后到也会显示「你赢了」；只有 3 个 AI 全部先到才走 <code>endGame(false)</code>。</td>
+                <td><b>名次完全不影响胜负</b>，这是核心 bug。玩家自然不会在意自己第几名。</td>
+                <td><span class="tag p0">P0</span></td>
+              </tr>
+              <tr>
+                <td><b>AI 不看弯、不看路</b></td>
+                <td>AI 只朝 <code>trackCenter(z+150)+lane</code> 修正横向（L849–852），速度向 <code>aiSpeed</code> 平滑（L846–847）；弯道不减速、没有避障、没有走线差异。</td>
+                <td>玩家和 AI 比的不是「谁开得好」，而是「谁没被撞」。AI 像三个沿轨道滑动的挡路块。</td>
+                <td><span class="tag p0">P0</span></td>
+              </tr>
+              <tr>
+                <td><b>油门要一直推着</b></td>
+                <td><code>readInput()</code> 用摇杆 <code>-joy.dy</code> 作为油门（L681），松手就掉速；手机玩家必须一边推上一边左右转向。</td>
+                <td>拇指被锁死在「推住」，转向精度和踹击时机都受影响；操作上限被输入方式压住。</td>
+                <td><span class="tag p0">P0</span></td>
+              </tr>
+              <tr>
+                <td><b>只有横移，没有驾驶感</b></td>
+                <td>玩家转向直接改 <code>car.position.x</code>（L832–834），没有横向速度、没有惯性、没有漂移；<code>turnFactor</code> 只和速度有关。</td>
+                <td>变线像拖动贴纸，不像骑车；过弯不需要提前量，也不需要刹车。</td>
+                <td><span class="tag p0">P0</span></td>
+              </tr>
+              <tr>
+                <td><b>赛道上没有任何障碍</b></td>
+                <td>全文件没有 obstacle/barrel/cone/oil 相关逻辑；唯一的风险是路肩沙地（L920–924）和硬墙（L925–936）。</td>
+                <td>赛道是「空的」，玩家不需要做路线选择；趣味性只能靠撞对手。</td>
+                <td><span class="tag p0">P0</span></td>
+              </tr>
+              <tr>
+                <td><b>没有存档与记录</b></td>
+                <td>全文件没有 <code>localStorage</code>；结算只显示完赛顺序（L1659），没有用时、分数、最佳。</td>
+                <td>「继续游戏」「闯关记录」无处可依；关掉页面就全没了。</td>
+                <td><span class="tag p0">P0</span></td>
+              </tr>
+              <tr>
+                <td><b>一局太短</b></td>
+                <td>赛道 18 段合计 6,820 世界单位（L239–258），满速 340，理想完赛约 20–25 秒。</td>
+                <td>不够支撑「继续」「记录」「多赛段」；玩家还没进入状态就结束了。</td>
+                <td><span class="tag p0">P0</span></td>
+              </tr>
+              <tr>
+                <td><b>距离单位不可信</b></td>
+                <td>HUD 把世界单位直接当米：<code>TRACK.len - z</code>（L1617）；6,820 米在 20 秒内跑完，但速度表只有 200 km/h 左右。</td>
+                <td>玩家感知到「数字不对」，削弱速度感与记录可信度。</td>
+                <td><span class="tag p1">P1</span></td>
+              </tr>
+              <tr>
+                <td><b>提示不受暂停控制</b></td>
+                <td><code>showMsg()</code> 用 <code>setTimeout</code> 1.1 秒后隐藏（L1630–1634）。</td>
+                <td>暂停/结算时提示仍会消失或串场；接入首页后更容易穿帮。</td>
+                <td><span class="tag p1">P1</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout risk">
+          <div class="ct">核心判断</div>
+          <p>现在的「难」主要来自碰撞随机性和 AI 挡路，而不是驾驶决策。要修的不是「把玩家速度调快」，而是<b>建立一条可解释的因果链</b>：我刹车早 → 出弯快 → 追上对手 → 有踹击机会 → 名次上升。第 6 节会把这条链拆成可调参数与验收场景。</p>
+        </div>
+      </section>
+
+      <!-- ==================== 03 ==================== -->
+      <section id="s3">
+        <div class="sec-num">Section 03</div>
+        <h2>目标与设计原则</h2>
+
+        <h3>3.1　本期目标</h3>
+        <div class="grid3">
+          <div class="stat"><div class="v">≤10s</div><div class="l">首次进入 → 开跑</div><p class="small" style="margin:8px 0 0">加载完成看到首页；点「新游戏 → 开始比赛」两次点击内进入倒计时。</p></div>
+          <div class="stat"><div class="v">1 关</div><div class="l">完整可玩</div><p class="small" style="margin:8px 0 0">13,800 单位、约 48–58 秒、3 个赛段；有起点、有终点、有记录。</p></div>
+          <div class="stat"><div class="v">≥2 名</div><div class="l">认真跑 vs 乱撞跑</div><p class="small" style="margin:8px 0 0">同一玩家、同一关，操作质量应稳定造成 2 个名次以上的差距。</p></div>
+          <div class="stat"><div class="v">0 网络</div><div class="l">离线可玩</div><p class="small" style="margin:8px 0 0">仍然只有 3 个文件；不新增图片、字体、音频、构建步骤。</p></div>
+          <div class="stat"><div class="v">30s</div><div class="l">中断可恢复</div><p class="small" style="margin:8px 0 0">切后台、刷新、暂停后都能回到同一局，而不是从头开始。</p></div>
+          <div class="stat"><div class="v">3 类</div><div class="l">记录维度</div><p class="small" style="margin:8px 0 0">名次、用时、分数；再加最近 5 局，足够支撑复玩。</p></div>
+        </div>
+
+        <h3>3.2　设计原则</h3>
+        <ul class="check">
+          <li><b>先给选择，再给油门。</b>加载完成后的第一屏必须是首页；游戏循环在首页不跑物理。</li>
+          <li><b>一个主 CTA。</b>新游戏/继续游戏是主按钮，设置与记录是次级；不做车库、不做关卡选择森林。</li>
+          <li><b>所有惩罚可预期。</b>障碍提前可见、有安全线；重障碍不放在盲弯；终点前不设障。</li>
+          <li><b>所有奖励即时反馈。</b>踹中、漂移出弯、尾流、跳台落地都要在 0.3 秒内给速度/特效/分数反馈。</li>
+          <li><b>名次先于时间。</b>结算是「第几名 → 奖牌 → 时间/分数」，不是「完赛 → 你赢了」。</li>
+          <li><b>单文件不是限制，是约束条件。</b>任何方案都必须能写进一个 HTML，不引入依赖、不请求网络。</li>
+        </ul>
+
+        <h3>3.3　关键取舍</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>决策</th><th>选择</th><th>放弃的方案</th><th>理由</th></tr></thead>
+            <tbody>
+              <tr><td>继续游戏</td><td>中途快照恢复</td><td>只记录关卡进度、从头重开</td><td>本期只有一关，「继续」若不能接着跑就没有意义；快照能兑现承诺。</td></tr>
+              <tr><td>胜负判定</td><td>最终名次</td><td>先冲线即胜利</td><td>现有 bug；只有名次能解释玩家操作与对手表现。</td></tr>
+              <tr><td>油门输入</td><td>上推锁定</td><td>全程推住 / 完全自动</td><td>手机拇指有限；锁定保留油门技巧，又不用一直顶着。</td></tr>
+              <tr><td>障碍布局</td><td>固定数据表</td><td>随机生成</td><td>记录可比、存档可恢复、公平性可测试；随机只适合无尽模式。</td></tr>
+              <tr><td>关卡规模</td><td>一关 13,800</td><td>两关各 6,820</td><td>本期验证流程与手感；后续加关只需复制数据表。</td></tr>
+              <tr><td>漂移触发</td><td>刹车 + 转向</td><td>新增独立漂移键</td><td>不增加拇指负担；与 Beach Buggy 的 powerslide 一致。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout dev">
+          <div class="ct">给开发的边界</div>
+          <p>本期不新增资源文件，不改 <code>matter.min.js</code>，不改 <code>player-tricycle.png</code> 文件名。首页、记录、设置全部用 DOM + CSS 覆盖层实现；障碍与 HUD 用现有 Canvas/CSS 手段绘制。允许新增一个 <code>localStorage</code> 键，不允许新增网络请求。</p>
+        </div>
+      </section>
+
+      <!-- ==================== 04 ==================== -->
+      <section id="s4">
+        <div class="sec-num">Section 04</div>
+        <h2>首页与流程结构</h2>
+        <p class="lede">首页不是一张静态菜单，而是一个有状态的「比赛入口」：它要知道有没有未完成的比赛、最佳成绩是多少、玩家上次停在哪里。</p>
+
+        <h3>4.1　屏幕状态机</h3>
+        <div class="flowmap">
+          <svg viewBox="0 0 840 425" role="img" aria-label="屏幕状态机：BOOT 到 HOME，新游戏经 BRIEF 到 RACE，RACE 可暂停，结束后到 RESULT；HOME 可进入记录与设置">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#7c6d60"/>
+              </marker>
+            </defs>
+            <g font-family="Helvetica Neue,Arial,PingFang SC,Microsoft YaHei,sans-serif">
+              <!-- 主路径 -->
+              <rect x="90" y="24" width="110" height="52" fill="#f0e9d8" stroke="#191410" stroke-width="2"/>
+              <text x="145" y="46" text-anchor="middle" font-size="14" font-weight="700">BOOT</text>
+              <text x="145" y="62" text-anchor="middle" font-size="9" fill="#7c6d60">加载 / 初始化</text>
+
+              <rect x="90" y="110" width="110" height="52" fill="#4a2350" stroke="#4a2350" stroke-width="2"/>
+              <text x="145" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">HOME</text>
+              <text x="145" y="148" text-anchor="middle" font-size="9" fill="#e6d9ef">首页</text>
+
+              <rect x="250" y="110" width="110" height="52" fill="#fff" stroke="#191410" stroke-width="2"/>
+              <text x="305" y="132" text-anchor="middle" font-size="13" font-weight="700">BRIEF</text>
+              <text x="305" y="148" text-anchor="middle" font-size="9" fill="#7c6d60">关卡简报</text>
+
+              <rect x="410" y="110" width="110" height="52" fill="#d9551b" stroke="#d9551b" stroke-width="2"/>
+              <text x="465" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">RACE</text>
+              <text x="465" y="148" text-anchor="middle" font-size="9" fill="#ffe4d4">倒计时 / 比赛</text>
+
+              <rect x="570" y="110" width="110" height="52" fill="#fff" stroke="#191410" stroke-width="2"/>
+              <text x="625" y="132" text-anchor="middle" font-size="13" font-weight="700">RESULT</text>
+              <text x="625" y="148" text-anchor="middle" font-size="9" fill="#7c6d60">结算</text>
+
+              <!-- PAUSE -->
+              <rect x="410" y="210" width="110" height="52" fill="#f0e9d8" stroke="#191410" stroke-width="2"/>
+              <text x="465" y="232" text-anchor="middle" font-size="13" font-weight="700">PAUSE</text>
+              <text x="465" y="248" text-anchor="middle" font-size="9" fill="#7c6d60">自动存档</text>
+
+              <!-- RECORDS / SETTINGS -->
+              <rect x="250" y="310" width="110" height="52" fill="#fff" stroke="#191410" stroke-width="2"/>
+              <text x="305" y="332" text-anchor="middle" font-size="12" font-weight="700">RECORDS</text>
+              <text x="305" y="348" text-anchor="middle" font-size="9" fill="#7c6d60">闯关记录</text>
+
+              <rect x="530" y="310" width="110" height="52" fill="#fff" stroke="#191410" stroke-width="2"/>
+              <text x="585" y="332" text-anchor="middle" font-size="12" font-weight="700">SETTINGS</text>
+              <text x="585" y="348" text-anchor="middle" font-size="9" fill="#7c6d60">设置</text>
+
+              <!-- 主路径箭头 -->
+              <path d="M145,78 V106" fill="none" stroke="#7c6d60" stroke-width="1.6" marker-end="url(#arr)"/>
+              <path d="M202,136 H246" fill="none" stroke="#7c6d60" stroke-width="1.6" marker-end="url(#arr)"/>
+              <path d="M362,136 H406" fill="none" stroke="#7c6d60" stroke-width="1.6" marker-end="url(#arr)"/>
+              <path d="M522,136 H566" fill="none" stroke="#7c6d60" stroke-width="1.6" marker-end="url(#arr)"/>
+              <text x="224" y="128" text-anchor="middle" font-size="9" fill="#7c6d60">新游戏</text>
+              <text x="384" y="128" text-anchor="middle" font-size="9" fill="#7c6d60">开始</text>
+              <text x="544" y="128" text-anchor="middle" font-size="9" fill="#7c6d60">冲线</text>
+
+              <!-- RACE ⇄ PAUSE -->
+              <path d="M450,164 V206" fill="none" stroke="#7c6d60" stroke-width="1.6" marker-end="url(#arr)"/>
+              <path d="M480,206 V168" fill="none" stroke="#7c6d60" stroke-width="1.6" marker-end="url(#arr)"/>
+              <text x="442" y="190" text-anchor="end" font-size="9" fill="#7c6d60">暂停</text>
+              <text x="490" y="190" text-anchor="start" font-size="9" fill="#7c6d60">继续 1.5s</text>
+
+              <!-- HOME 分支 -->
+              <path d="M145,164 V336 H246" fill="none" stroke="#7c6d60" stroke-width="1.6" marker-end="url(#arr)"/>
+              <path d="M145,164 V280 H585 V306" fill="none" stroke="#7c6d60" stroke-width="1.6" marker-end="url(#arr)"/>
+              <text x="196" y="330" text-anchor="middle" font-size="9" fill="#7c6d60">记录</text>
+              <text x="560" y="296" text-anchor="middle" font-size="9" fill="#7c6d60">设置</text>
+
+              <!-- 说明 -->
+              <text x="90" y="392" font-size="10" fill="#4a3f36">继续游戏：HOME 有有效快照时直接恢复 RACE（跳过 BRIEF）；PAUSE / RESULT / RECORDS / SETTINGS 均可回 HOME。</text>
+              <text x="90" y="410" font-size="10" fill="#7c6d60">外层 SCREEN 与比赛内 PHASE（COUNTDOWN / RACING / OVER）分离，不混用。</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>状态</th><th>玩家看到</th><th>游戏循环做什么</th><th>允许的输入</th><th>离开条件</th></tr></thead>
+            <tbody>
+              <tr><td class="mid"><b>BOOT</b></td><td>品牌 splash + 进度条</td><td>加载图片、构建赛道、读存档；<b>不创建车手、不跑物理</b></td><td>无（可跳过）</td><td>资源就绪或 2s 超时 → HOME</td></tr>
+              <tr><td class="mid"><b>HOME</b></td><td>标题、4 个入口、最佳记录</td><td>只渲染静态背景（预渲染一帧），不跑物理</td><td>菜单点击</td><td>新游戏/继续/设置/记录</td></tr>
+              <tr><td class="mid"><b>BRIEF</b></td><td>第 1 关卡片、目标、操作提示、最佳</td><td>静态</td><td>开始比赛 / 返回</td><td>开始 → RACE；返回 → HOME</td></tr>
+              <tr><td class="mid"><b>RACE</b></td><td>HUD + 赛道</td><td><code>update()</code> + <code>render()</code></td><td>驾驶、踹击、暂停</td><td>冲线/全员完赛 → RESULT；暂停 → PAUSE</td></tr>
+              <tr><td class="mid"><b>PAUSE</b></td><td>暂停面板、当前名次/用时</td><td>只渲染最后一帧，计时停止</td><td>继续/重开/设置/回首页</td><td>继续 → RACE（1.5s 恢复倒计时）</td></tr>
+              <tr><td class="mid"><b>RESULT</b></td><td>名次、奖牌、时间、分数、按钮</td><td>渲染最后一帧 + 结算层</td><td>再来一次/回首页/看记录</td><td>选择后离开</td></tr>
+              <tr><td class="mid"><b>RECORDS</b></td><td>关卡记录卡、最近 5 局</td><td>静态</td><td>返回</td><td>返回 → HOME</td></tr>
+              <tr><td class="mid"><b>SETTINGS</b></td><td>动态强度、操作提示、重置</td><td>静态</td><td>修改/返回/重置</td><td>返回 → 来源页</td></tr>
+              <tr><td class="mid"><b>CONFIRM</b></td><td>通用确认弹窗</td><td>下层冻结</td><td>确认/取消</td><td>回到来源状态</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>4.2　首页布局与按钮状态</h3>
+        <div class="wires">
+          <div class="wire">
+            <div class="screen">
+              <div class="wtop"><span>RACING · OFFLINE</span><span>v2</span></div>
+              <h4>三轮车乱斗竞速</h4>
+              <div class="wsub">RIDE HARD · FIGHT DIRTY</div>
+              <div class="wcard">第 1 关 · 落日公路<br><b>最佳 第 1 名 · 00:48.32</b></div>
+              <span class="wbtn primary">新游戏<small>从发车格开始</small></span>
+              <span class="wbtn">继续游戏<small>剩余 62% · 当前第 2 名</small></span>
+              <span class="wbtn ghost">闯关记录</span>
+              <span class="wbtn ghost">设置</span>
+              <div class="wfoot"><span>3 FILES · NO NETWORK</span><span>v2</span></div>
+            </div>
+          </div>
+          <div class="wire">
+            <div class="screen">
+              <div class="wtop"><span>RECORDS</span><span>1 / 3</span></div>
+              <h4>闯关记录</h4>
+              <div class="wsub">战绩册 · 只记录，不评判</div>
+              <div class="wmedal">1</div>
+              <div class="wcard" style="margin-top:0">第 1 关 · 落日公路<br><b>金牌</b> · 已通关 3 次</div>
+              <div class="wrow"><span>最佳名次</span><span>第 1 名</span></div>
+              <div class="wrow"><span>最佳用时</span><span>00:48.32</span></div>
+              <div class="wrow"><span>最佳分数</span><span>4,120</span></div>
+              <div class="wrow"><span>最多踹中</span><span>6 次</span></div>
+              <div class="wrow"><span>最少摔车</span><span>0 次</span></div>
+              <div class="wlock">第 2 关 · 未开放</div>
+              <div class="wlock">第 3 关 · 未开放</div>
+              <div class="wfoot"><span>最近 5 局可展开</span><span>返回</span></div>
+            </div>
+          </div>
+          <div class="wire">
+            <div class="screen">
+              <div class="wtop"><span>SETTINGS</span><span>LOCAL</span></div>
+              <h4>设置</h4>
+              <div class="wsub">只放会影响手感与可读性的选项</div>
+              <div class="wcard">动态强度</div>
+              <div class="wseg"><i>关</i><i class="on">标准</i><i>强</i></div>
+              <div class="wcard">操作方式</div>
+              <div class="wseg"><i class="on">摇杆</i><i>左右按键</i></div>
+              <div class="wcard">操作提示</div>
+              <div class="wseg"><i class="on">开</i><i>关</i><i>重看</i></div>
+              <div class="wcard" style="border-color:#ff8a6a">重置全部存档</div>
+              <div class="wfoot"><span>修改即时生效</span><span>返回</span></div>
+            </div>
+          </div>
+        </div>
+
+        <h4>按钮规格</h4>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>按钮</th><th>视觉</th><th>尺寸/位置</th><th>状态</th><th>点击行为</th></tr></thead>
+            <tbody>
+              <tr><td><b>新游戏</b></td><td>黄色贴纸、最大字号、主按钮</td><td>首页纵向第一，最小 220×64</td><td>始终可用</td><td>有快照 → 确认「覆盖当前比赛」；无快照 → BRIEF</td></tr>
+              <tr><td><b>继续游戏</b></td><td>米白贴纸，副标题显示进度</td><td>第二，220×58</td><td>见下方状态表</td><td>恢复比赛；不可用时只显示原因，不弹窗</td></tr>
+              <tr><td><b>闯关记录</b></td><td>深色描边、次级</td><td>第三行左，106×48</td><td>始终可用</td><td>→ RECORDS</td></tr>
+              <tr><td><b>设置</b></td><td>深色描边、次级</td><td>第三行右，106×48</td><td>始终可用</td><td>→ SETTINGS</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>「继续游戏」的四种状态</h4>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>条件</th><th>按钮</th><th>副标题</th><th>点击</th></tr></thead>
+            <tbody>
+              <tr><td>没有快照</td><td>禁用（灰）</td><td>暂无进行中的比赛</td><td>无</td></tr>
+              <tr><td>快照有效</td><td>可用（米白）</td><td>第 1 关 · 剩余 62% · 当前第 2 名</td><td>恢复比赛</td></tr>
+              <tr><td>快照损坏/版本不符</td><td>禁用（灰）</td><td>存档不可用</td><td>无；首次进入首页时提示一次</td></tr>
+              <tr><td>浏览器无法写入存档</td><td>可用（仅本次会话）</td><td>无法持久保存，仅本次会话可继续</td><td>恢复内存中的比赛；仍可新游戏</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <div class="ct">产品决策</div>
+          <p>「继续游戏」只恢复<b>未完成的比赛</b>，不承担「关卡选择」的职责。本期只有一关，所以不做关卡列表；记录页里的第 2/3 关用锁定卡占位，告诉玩家「以后会有」，而不是现在就做一个空关卡选择页。</p>
+        </div>
+
+        <h3>4.3　新游戏与关卡简报</h3>
+        <p>点击「新游戏」后不直接倒计时，而是进入一张<b>关卡简报卡</b>：标题、三个赛段、目标「前 3 名完赛」、最佳记录、四行操作提示、开始按钮。它承担三个作用：给玩家目标、教一次操作、避免误触后立刻开跑。</p>
+        <ul>
+          <li><b>有快照时先确认</b>：「开始新游戏会覆盖当前未完成的比赛」→ 取消 / 覆盖并开始。</li>
+          <li><b>覆盖只发生在「开始比赛」</b>：玩家从简报返回首页，旧快照仍然保留；避免点错一次就丢进度。</li>
+          <li><b>简报不重复弹</b>：第二次新游戏直接进入简报，但不再展开教学长文；只保留目标与最佳。</li>
+        </ul>
+
+        <h3>4.4　继续游戏：恢复而不是重开</h3>
+        <p>恢复流程必须让玩家「接着刚才那一秒」继续，而不是回到发车格。具体做四件事：</p>
+        <ol>
+          <li>从 <code>run</code> 快照恢复玩家与 3 个 AI 的 <code>x/z/speed/state</code>、计时、名次、踹击冷却、氮气、障碍状态。</li>
+          <li>相机 <code>snap</code> 到玩家身后，清除粒子/震屏/慢镜/顿帧，避免恢复瞬间画面乱跳。</li>
+          <li>显示 1.5 秒「3-2-1」恢复倒计时；倒计时内输入不生效，防止一恢复就撞墙。</li>
+          <li>HUD 立即显示当前名次、剩余百分比、赛段；顶部 toast「已恢复 · 第 2 名」1.5 秒。</li>
+        </ol>
+        <p class="small">快照的字段、保存时机、异常处理见第 8 节；恢复失败时不要让玩家卡在加载页，回到首页并提示「存档不可用」。</p>
+
+        <h3>4.5　设置</h3>
+        <p>设置只放三类东西：<b>影响可读性/舒适度</b>、<b>影响输入</b>、<b>危险操作</b>。不放音量（本期无音频资产）、不放画质（已有自动像素预算）、不放语言。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>设置项</th><th>选项</th><th>默认</th><th>作用</th><th>优先级</th></tr></thead>
+            <tbody>
+              <tr><td><b>动态强度</b></td><td>关 / 标准 / 强</td><td>标准</td><td>控制震屏、红闪、慢镜、速度线。关：震屏/红闪/慢镜为 0，速度线不出现，顿帧上限 0.03s；强：幅度 ×1.3，速度线更早出现。</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td><b>操作方式</b></td><td>摇杆 / 左右按键</td><td>摇杆</td><td>给不习惯摇杆的玩家一个替代；左右按键只做转向，油门仍用上推/锁定。</td><td><span class="tag p1">P1</span></td></tr>
+              <tr><td><b>操作提示</b></td><td>开 / 关 / 重看</td><td>开</td><td>关闭后不再弹赛道内 toast；「重看」把 <code>tutorialSeen</code> 置回 false，下一局重新提示。</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td><b>重置全部存档</b></td><td>二次确认</td><td>—</td><td>清除记录、最佳、快照与设置，回到首次启动状态；不可恢复。</td><td><span class="tag p0">P0</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>4.6　闯关记录</h3>
+        <p>记录页是「下一次跑的动力」，不是数据库 dump。只有一关时也要做得像一本战绩册：大号奖牌、三行核心记录、一行「最近 5 局」、两张锁定卡。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>字段</th><th>展示</th><th>说明</th><th>示例</th></tr></thead>
+            <tbody>
+              <tr><td>奖牌</td><td>左上大圆章</td><td>由最佳名次推导：1 金 / 2 银 / 3 铜 / 4 无</td><td>金牌</td></tr>
+              <tr><td>最佳名次</td><td>核心行</td><td>历史最好名次，越小越好</td><td>第 1 名</td></tr>
+              <tr><td>最佳用时</td><td>核心行</td><td>仅统计完成比赛（非 DNF）的局</td><td>00:48.32</td></tr>
+              <tr><td>最佳分数</td><td>核心行</td><td>按第 8.6 节公式计算</td><td>4,120</td></tr>
+              <tr><td>最多踹中</td><td>次级统计</td><td>单局最高命中次数</td><td>6 次</td></tr>
+              <tr><td>最少摔车</td><td>次级统计</td><td>完成比赛的局里最少摔车次数</td><td>0 次</td></tr>
+              <tr><td>通关次数</td><td>次级统计</td><td>名次 ≤3 的次数</td><td>3 次</td></tr>
+              <tr><td>最近 5 局</td><td>可展开列表</td><td>名次、用时、分数、摔车、日期</td><td>第 2 名 · 00:51.08 · 3,640</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">空状态：没有记录时显示「还没有跑过。第一条记录，从新游戏开始。」+ 一个回到首页的按钮；不要显示一堆 0。</p>
+
+        <h3>4.7　暂停</h3>
+        <ul>
+          <li><b>触发</b>：右上角暂停键、<code>Esc</code>、页面 <code>visibilitychange</code> 变为 hidden。</li>
+          <li><b>行为</b>：立即停止计时与物理，写一次快照，显示「已自动保存」；<code>showMsg</code> 的 toast 计时也必须暂停。</li>
+          <li><b>面板</b>：当前名次、剩余百分比、用时；继续比赛 / 重新开始 / 设置 / 返回首页。</li>
+          <li><b>重新开始</b>：二次确认「放弃当前进度」；确认后清空快照并开新局。</li>
+          <li><b>返回首页</b>：保留快照，首页「继续游戏」显示最新进度。</li>
+          <li><b>恢复</b>：1.5 秒倒计时，倒计时内不响应驾驶输入；相机直接 snap。</li>
+        </ul>
+
+        <h3>4.8　结算</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>最终名次</th><th>标题</th><th>奖牌</th><th>是否通关</th><th>主按钮</th></tr></thead>
+            <tbody>
+              <tr><td>第 1 名</td><td>冠军</td><td>金</td><td>是</td><td>再来一次</td></tr>
+              <tr><td>第 2 名</td><td>亚军</td><td>银</td><td>是</td><td>再来一次</td></tr>
+              <tr><td>第 3 名</td><td>季军</td><td>铜</td><td>是</td><td>再来一次</td></tr>
+              <tr><td>第 4 名 / DNF</td><td>未晋级</td><td>无</td><td>否</td><td>再试一次</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>结算内容顺序：<b>大号名次 + 奖牌 → 用时 → 分数拆解（3 行）→ 战斗统计 → 最佳对比 → 按钮</b>。第 4 名不写「失败」，写「未晋级」，并把「差多少」说清楚（例如「与第 3 名相差 2.4 秒」），让玩家知道下一次改什么。如果是 DNF（3 个 AI 已冲线、玩家未完成），不显示时间差，改为「未完成 · 全员已冲线」。</p>
+
+        <h3>4.9　首次进入与教学</h3>
+        <ul>
+          <li><b>简报卡</b>放四行图标化操作：摇杆转向 / 上推锁油门 / 刹车+转向漂移 / 左右踹。</li>
+          <li><b>赛道内只提示三次</b>，且只在第一次安装时出现：起步（z≈80）提示油门锁定；第一个弯前（z≈430）提示刹车/漂移；第一次接近对手（z≈1,600）提示踹击。</li>
+          <li><b>不暂停游戏</b>：toast 放屏幕下方，2.8 秒自动消失；不遮挡弯道视野。</li>
+          <li><b>可关闭/重看</b>：设置里控制；<code>tutorialSeen</code> 存在存档里。</li>
+        </ul>
+
+        <h3>4.10　输入映射</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>操作</th><th>触屏</th><th>键盘</th><th>生效屏幕</th><th>备注</th></tr></thead>
+            <tbody>
+              <tr><td>转向</td><td>左下摇杆左右</td><td>A / D、← / →</td><td>RACE</td><td>摇杆死区 12%，支持左右按键模式</td></tr>
+              <tr><td>油门</td><td>摇杆上推；保持 0.22s 锁定</td><td>W / ↑ 按住</td><td>RACE</td><td>刹车/摔车/结算会解除；暂停保留</td></tr>
+              <tr><td>刹车</td><td>刹车键按住</td><td>S / ↓</td><td>RACE</td><td>按住 + 转向 = 漂移（速度 ≥200）</td></tr>
+              <tr><td>左踹 / 右踹</td><td>左右两个圆键</td><td>J / K</td><td>RACE</td><td>漂移/腾空时禁用；冷却 1.05s</td></tr>
+              <tr><td>暂停</td><td>右上角暂停键</td><td>Esc</td><td>RACE</td><td>切后台自动暂停</td></tr>
+              <tr><td>确认/取消</td><td>弹窗按钮</td><td>Enter / Esc</td><td>CONFIRM</td><td>焦点默认在「取消」上，防误触</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">首页/记录/设置不响应驾驶键；暂停/结算不响应踹击与油门。所有按钮最小点击区域 48×48，底部留 <code>env(safe-area-inset-bottom)</code>。</p>
+      </section>
+
+      <!-- ==================== 05 ==================== -->
+      <section id="s5">
+        <div class="sec-num">Section 05</div>
+        <h2>单关卡设计：第 1 关 · 落日公路</h2>
+        <p class="lede">一关要同时承担「教学、缠斗、决胜」三件事。现有 6,820 单位的赛道太短，建议在末尾追加 16 段，扩到 13,800 单位，约 48–58 秒；弯型全部复用现有词汇，不引入新系统。</p>
+
+        <h3>5.1　关卡定位</h3>
+        <div class="grid3">
+          <div class="stat"><div class="v">1</div><div class="l">关卡编号</div><p class="small" style="margin:8px 0 0">第 1 关，目标「前 3 名完赛」；第 4 名未晋级，可立即重试。</p></div>
+          <div class="stat"><div class="v">13,800</div><div class="l">世界单位</div><p class="small" style="margin:8px 0 0">现有 6,820 + 追加 6,980；按平均 260–290 单位/秒，约 48–58 秒。</p></div>
+          <div class="stat"><div class="v">3</div><div class="l">赛段</div><p class="small" style="margin:8px 0 0">起步与教学 / 缠斗与风险 / 决胜；每段有明确的玩法主题。</p></div>
+        </div>
+
+        <h3>5.2　三段式节奏</h3>
+        <div class="trackbar" aria-hidden="true">
+          <div class="act a1">ACT 1 起步 · 教学</div>
+          <div class="act a2">ACT 2 缠斗 · 风险</div>
+          <div class="act a3">ACT 3 决胜</div>
+          <span class="tdot light" style="left:5.65%" title="780 锥桶"></span>
+          <span class="tdot medium" style="left:22.8%" title="3,150 跳台"></span>
+          <span class="tdot heavy" style="left:46.7%" title="6,450 卡车"></span>
+          <span class="tdot heavy" style="left:72.6%" title="10,020 卡车"></span>
+          <span class="tdot reward" style="left:93.1%" title="12,850 跳台+氮气"></span>
+        </div>
+        <div class="tlabel"><span>0</span><span>3,280</span><span>8,680</span><span>13,800</span></div>
+        <div class="legend">
+          <span><i style="background:#ef9f2f"></i>轻障碍</span>
+          <span><i style="background:#d9551b"></i>中障碍</span>
+          <span><i style="background:#c8321c"></i>重障碍</span>
+          <span><i style="background:#17646a"></i>奖励</span>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>赛段</th><th>z 范围</th><th>赛道形态</th><th>玩法主题</th><th>教学/情绪</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><b>ACT 1</b><br>起步与教学</td>
+                <td class="num">0 – 3,280</td>
+                <td>起步直道 → 右长扫弯 → 回正 → 直道 → 左弯</td>
+                <td>油门锁定、第一脚刹车、第一次并排；AI 密集，容易发生第一次超车。</td>
+                <td>「我能追上」；不在第一个弯前放重障碍。</td>
+              </tr>
+              <tr>
+                <td><b>ACT 2</b><br>缠斗与风险</td>
+                <td class="num">3,280 – 8,680</td>
+                <td>右急弯 → S 反向 → 左发卡 → 直道 → 右中弯</td>
+                <td>第一次重障碍（卡车）、第一次风险/奖励分线（油桶 vs 氮气）、漂移出弯。</td>
+                <td>「贴上去打，但别撞」；包夹与路线选择。</td>
+              </tr>
+              <tr>
+                <td><b>ACT 3</b><br>决胜</td>
+                <td class="num">8,680 – 13,800</td>
+                <td>左急弯 → 直道 → 右发卡 → S → 左长弯 → 冲线直道</td>
+                <td>高速连续弯、第二次卡车、终点前跳台+氮气奖励；最后 600 单位无障。</td>
+                <td>「最后一脚」；名次在最后 10 秒仍可翻转。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>5.3　追加赛道数据</h3>
+        <p>现有 18 段（L239–258）保持不动，在其后追加以下 16 段。曲率沿用「正值向右」的约定，可直接并入 <code>TRACK_SEGMENTS</code>。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>#</th><th>长度</th><th>累计 z</th><th>s0 → s1</th><th>形态</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td>19</td><td class="num">620</td><td class="num">7,440</td><td class="num">0 → +0.36</td><td>右中弯</td><td>ACT 2 的第一个高速弯，建立节奏</td></tr>
+              <tr><td>20</td><td class="num">420</td><td class="num">7,860</td><td class="num">+0.36 保持</td><td>持续弯</td><td>漂移出弯点</td></tr>
+              <tr><td>21</td><td class="num">360</td><td class="num">8,220</td><td class="num">+0.36 → 0</td><td>回正</td><td>重障碍前的直道入口</td></tr>
+              <tr><td>22</td><td class="num">460</td><td class="num">8,680</td><td class="num">0</td><td>直道</td><td>ACT 2 格斗区；AI 包夹</td></tr>
+              <tr><td>23</td><td class="num">620</td><td class="num">9,300</td><td class="num">0 → −0.50</td><td>左急弯</td><td>ACT 3 开场，必须刹车</td></tr>
+              <tr><td>24</td><td class="num">300</td><td class="num">9,600</td><td class="num">−0.50 保持</td><td>持续弯</td><td>内线/外线选择</td></tr>
+              <tr><td>25</td><td class="num">340</td><td class="num">9,940</td><td class="num">−0.50 → 0</td><td>回正</td><td>出弯加速</td></tr>
+              <tr><td>26</td><td class="num">420</td><td class="num">10,360</td><td class="num">0</td><td>直道</td><td>重障碍卡车 + 发卡前决策</td></tr>
+              <tr><td>27</td><td class="num">520</td><td class="num">10,880</td><td class="num">0 → +0.48</td><td>右发卡</td><td>超车点；油渍在弯心</td></tr>
+              <tr><td>28</td><td class="num">260</td><td class="num">11,140</td><td class="num">+0.48 → −0.48</td><td>S 反向</td><td>重心切换，轻障碍</td></tr>
+              <tr><td>29</td><td class="num">380</td><td class="num">11,520</td><td class="num">−0.48 → 0</td><td>回正</td><td>出弯后油桶阵</td></tr>
+              <tr><td>30</td><td class="num">300</td><td class="num">11,820</td><td class="num">0</td><td>直道</td><td>最后一次并排机会</td></tr>
+              <tr><td>31</td><td class="num">560</td><td class="num">12,380</td><td class="num">0 → −0.40</td><td>左长弯</td><td>高速扫弯；油渍考验</td></tr>
+              <tr><td>32</td><td class="num">300</td><td class="num">12,680</td><td class="num">−0.40 → 0</td><td>回正</td><td>冲线前最后调整</td></tr>
+              <tr><td>33</td><td class="num">420</td><td class="num">13,100</td><td class="num">0</td><td>直道</td><td>终点前奖励段，无危险</td></tr>
+              <tr><td>34</td><td class="num">700</td><td class="num">13,800</td><td class="num">0</td><td>冲线直道</td><td>终点门架、观众、收尾</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">总长度 13,800。若实测平均用时 &gt;65 秒，优先删减第 20、25、30 段的长度，而不是降速；降速会同时削弱速度感与记录欲望。</p>
+
+        <h3>5.4　对手配置</h3>
+        <p>三个 AI 必须有性格差异，但<b>使用和玩家同一套弯道、障碍、碰撞规则</b>；不许无视障碍、不许瞬移、不许在终点前突然加速。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>对手</th><th>颜色</th><th>性格</th><th>弯道系数</th><th>障碍反应</th><th>踹击倾向</th><th>单独跑目标</th></tr></thead>
+            <tbody>
+              <tr><td><b>蓝车</b></td><td>#4db8ff</td><td>稳健</td><td>0.86（弯前早刹）</td><td>提前 0.35s 变线</td><td>低，被贴住才还手</td><td class="num">约 57s</td></tr>
+              <tr><td><b>绿车</b></td><td>#7ede7e</td><td>均衡</td><td>0.92</td><td>提前 0.25s</td><td>中</td><td class="num">约 53s</td></tr>
+              <tr><td><b>粉车</b></td><td>#ff7eb9</td><td>激进</td><td>0.97（晚刹）</td><td>提前 0.15s，偶尔压线</td><td>高，主动找并排</td><td class="num">约 50s</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><b>起跑格</b>：玩家第 4 位，车头分别落后 60 / 100 / 140 单位；保留「追赶」叙事，但差距不要大到需要靠撞人才能追上。</li>
+          <li><b>橡皮筋</b>：只用于维持对抗，不用于决定胜负。玩家与 AI 差距 &gt;500 时，AI 目标速度 ±6%；进入最后 1,200 单位（z&gt;12,600）关闭加速补偿，避免「系统把第一抢走」。</li>
+          <li><b>AI 也会摔</b>：撞车、撞卡车、被踹都会进入 KNOCKED；玩家可以通过观察 AI 的失误获得超车窗口。</li>
+        </ul>
+
+        <h3>5.5　关卡目标与奖励</h3>
+        <ul>
+          <li><b>通关</b>：前 3 名。第 1/2/3 名分别记金/银/铜；第 4 名未晋级，但记录仍保存（最佳名次会显示第 4）。</li>
+          <li><b>最佳记录</b>：名次优先，其次用时，其次分数；结算页分别显示「新纪录」徽章。</li>
+          <li><b>重试成本</b>：结算页「再来一次」直接开新局，不需要回首页；重试不计入「通关次数」，但计入「游玩次数」。</li>
+        </ul>
+
+        <div class="callout">
+          <div class="ct">为什么扩到 13,800 而不是做两关</div>
+          <p>两关会让内容、AI、障碍、记录都翻倍，但玩家对「首页流程」的感知只需要一关就能建立。把一关做长、做出三个赛段，既能承载继续/记录，也能验证操控与障碍；后续加关只是复制这张数据表。</p>
+        </div>
+      </section>
+
+      <!-- ==================== 06 ==================== -->
+      <section id="s6">
+        <div class="sec-num">Section 06</div>
+        <h2>操控与名次：让每一次输入都能折算成秒</h2>
+        <p class="lede">这一节是整份方案的核心。目标不是「加更多按键」，而是让四个动作各自有清晰的收益/代价，并且这些收益能在 50 秒内累积成 2–3 个名次。</p>
+
+        <h3>6.1　输入总表</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>动作</th><th>触屏</th><th>键盘</th><th>核心作用</th><th>做错的代价</th></tr></thead>
+            <tbody>
+              <tr><td><b>转向</b></td><td>摇杆左右，模拟量</td><td>A / D</td><td>走线、贴内线、避开障碍</td><td>压沙地掉速、撞墙掉 45–75% 速度</td></tr>
+              <tr><td><b>油门</b></td><td>上推 >65% 保持 0.22s 锁定</td><td>W 按住</td><td>维持 340 上限；完美起步</td><td>松油门掉速；起步慢了 1 秒</td></tr>
+              <tr><td><b>刹车</b></td><td>刹车键</td><td>S</td><td>弯前减速、救车</td><td>刹太早丢时间；不刹冲出赛道</td></tr>
+              <tr><td><b>漂移</b></td><td>刹车 + 转向（速度 ≥200）</td><td>S + A/D</td><td>高速过弯、出弯加速</td><td>漂太久掉速；撞墙取消奖励</td></tr>
+              <tr><td><b>左/右踹</b></td><td>两个圆键</td><td>J / K</td><td>把对手打摔、自己拿加速</td><td>踹空掉 4% 速度 + 后摇；被反踹摔车</td></tr>
+              <tr><td><b>尾流</b></td><td>无按键，跟车自动触发</td><td>—</td><td>跟车 0.8s 后加速、回氮气</td><td>贴太近容易被踹/追尾</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>6.2　转向：从「拖动贴纸」改成「有惯性的变线」</h3>
+        <ul>
+          <li><b>死区 12%</b>，之后线性映射到 −1..1；摇杆回中后 8/s 自动回正。</li>
+          <li><b>横向响应</b>：输入先变成目标横向速度，再以 12/s 逼近；不再直接改 <code>position.x</code>。视觉上会有 0.1 秒的“车头先转、车身再跟”的延迟。</li>
+          <li><b>速度权限</b>：静止时只有 35% 转向权限，速度达到 55% 上限后 100%；避免原地转头，也让高速变线更敏感。</li>
+          <li><b>路面修正</b>：沙地转向 ×0.55；油渍 ×0.35 并叠加左右摆动；漂移时横向 ×1.45。</li>
+          <li><b>离心力</b>：从 0.75 降到 <b>0.62</b>，让“反打方向”是必要操作，但不至于每弯都要对抗。</li>
+        </ul>
+
+        <h3>6.3　油门：上推锁定，而不是一直推着</h3>
+        <p>手机玩家只有两个拇指：一个在摇杆，一个在刹车/踹击。要求全程把摇杆推到底，等于废掉一半操作精度。方案是「上推锁定」：</p>
+        <ol>
+          <li>摇杆上推超过 <b>65%</b> 并保持 <b>0.22 秒</b>，油门锁定为 100%；HUD 出现「油门锁定」小图标。</li>
+          <li>锁定后摇杆只负责左右转向；拇指可以回到摇杆中心，不需要一直顶着。</li>
+          <li><b>解除</b>：按刹车、倒车、摔车、结算时自动解除；暂停/恢复保留锁定状态，避免回来还要重新推一次。</li>
+          <li><b>完美起步</b>：倒计时 GO 前 0.4 秒内第一次给油，初速 +135，并给 0.6 秒小加速。这是唯一一个「等待也有操作」的设计。</li>
+        </ol>
+        <div class="callout dev">
+          <div class="ct">Plan B（如果试玩觉得锁定难理解）</div>
+          <p>改成「自动油门 96% + 按住油门到 100%」。代价是牺牲一部分油门技巧，但能进一步降低手机操作门槛。不要同时提供两套默认，设置里最多留一个「自动油门」开关，并且记录页标注使用辅助的局，避免记录不可比。</p>
+        </div>
+
+        <h3>6.4　刹车与漂移：一个键，两种用法</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>状态</th><th>触发</th><th>减速</th><th>横向</th><th>出弯奖励</th><th>适用</th></tr></thead>
+            <tbody>
+              <tr><td><b>普通刹车</b></td><td>只按刹车</td><td>420 单位/秒²（340→0 约 0.81s）</td><td>正常</td><td>无</td><td>发卡、救车、避免撞卡车</td></tr>
+              <tr><td><b>漂移</b></td><td>速度 ≥200 + 刹车 + 转向 ≥0.45</td><td>220 单位/秒²，速度下限 150</td><td>×1.45</td><td>持续 ≥0.35s 且未撞墙/压沙 → +22 速度，0.5s</td><td>长扫弯、连续 S、超车</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>漂移期间<b>不能踹击</b>（双手在车把上），踹击按钮变暗；这是“进攻还是过弯”的取舍。</li>
+          <li>漂移中撞墙/压沙立即取消出弯奖励，并追加 0.2s 转向迟滞；让“贪漂”有代价。</li>
+          <li>视觉：车尾冒烟、车身外倾、地面出现短促胎痕；HUD 显示「DRIFT」。</li>
+        </ul>
+
+        <h3>6.5　拳脚：不是免费加速，是风险交换</h3>
+        <ul>
+          <li><b>左右踹</b>：贴身 92 单位内、左右 105 单位内生效；前摇 0.12s、后摇 0.24s、冷却 1.05s。</li>
+          <li><b>命中</b>：对手进入 KNOCKED（普通 2.0s / 高速 2.8s），自己获得 +62 速度、持续 0.85s；+120 分。</li>
+          <li><b>踹空</b>：速度 −4%，后摇期间无法二次输入；不扣分，但损失约 0.2 秒。</li>
+          <li><b>被踹</b>：硬直 0.45s + 掉速；高速被踹会摔车。并排本身就是危险位置。</li>
+          <li><b>提示</b>：当有对手进入踹击范围且冷却就绪，左右踹按钮发光；避免玩家“不知道现在能不能打”。</li>
+          <li><b>AI 前摇更长</b>（0.30s），玩家可以预判并先手；这是“读招”的乐趣。</li>
+        </ul>
+
+        <h3>6.6　尾流：奖励贴车，但贴车很危险</h3>
+        <p>在对手正后方 40–120 单位、横向偏差 ≤45 单位，持续 0.8 秒后进入尾流：加速度 +8%、极速 +6、氮气槽 +8%/秒。横向偏差 &gt;60 或前后距离 &gt;150 时断开。</p>
+        <p>尾流让“跟车”有收益，但跟车正好是对手踹击和追尾的高危区；这形成了“要不要贴上去”的持续决策，而不是无脑加速。</p>
+
+        <h3>6.7　名次时间账</h3>
+        <p>下面是最关键的一张表：把每个动作折算成秒，证明“名次和操作有关”不是感觉，而是可调的数值。以干净跑为基准 0。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>事件</th><th>相对时间</th><th>发生频率</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>完美起步</td><td class="num">−0.8s</td><td>每局 1 次</td><td>GO 前 0.4s 内给油</td></tr>
+              <tr><td>每个弯干净通过（不撞墙/不压沙）</td><td class="num">−0.7s</td><td>8 个主要弯</td><td>对比“撞墙/压沙”的损失</td></tr>
+              <tr><td>漂移出弯奖励</td><td class="num">−0.3s</td><td>最多 6 次</td><td>持续 ≥0.35s 且未中断</td></tr>
+              <tr><td>尾流 3 秒</td><td class="num">−0.5s</td><td>2–4 次</td><td>跟车 + 氮气回充</td></tr>
+              <tr><td>踹中一次</td><td class="num">−0.7s（自己）<br>+2.0s（对手）</td><td>1–4 次</td><td>名次摆动的最大来源</td></tr>
+              <tr><td>踹空一次</td><td class="num">+0.2s</td><td>视操作</td><td>后摇 + 掉速</td></tr>
+              <tr><td>撞锥桶</td><td class="num">+0.4s</td><td>可避免</td><td>轻微掉速，主要是心理惩罚</td></tr>
+              <tr><td>撞油桶</td><td class="num">+1.0s</td><td>可避免</td><td>0.35s 硬直 + 掉速</td></tr>
+              <tr><td>压油渍后撞墙</td><td class="num">+1.2s</td><td>可避免</td><td>抓地力下降的连锁反应</td></tr>
+              <tr><td>撞卡车/落石</td><td class="num">+3.2s</td><td>重障碍</td><td>摔车 2.8s + 掉速</td></tr>
+              <tr><td>被踹摔车</td><td class="num">+2.8s</td><td>对抗中</td><td>并排风险</td></tr>
+              <tr><td>跳台成功落地</td><td class="num">−0.5s</td><td>2 次</td><td>速度 ≥220 才成功</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><b>合计差距</b>：干净 + 会踹 + 会漂移的一局，比“乱撞 + 不踹 + 不刹车”的一局快 <b>12–16 秒</b>。在 50 秒的关卡里，这足够跨越 3 个名次。反过来，如果两局只差 1–2 秒，说明参数还没调到位，名次仍然会被随机碰撞主导。</p>
+
+        <h3>6.8　AI 行为与橡皮筋</h3>
+        <ul>
+          <li><b>弯道</b>：AI 读取前方 <code>trackCurve(z+180)</code>，按性格系数决定目标速度；蓝车早刹、粉车晚刹。AI 也会压沙、撞墙，但概率低于玩家。</li>
+          <li><b>障碍</b>：AI 前方 260 单位检测障碍，按反应时间变线；反应慢的 AI 会撞上，给玩家超车窗口。</li>
+          <li><b>格斗</b>：并排 0.5 秒后按性格决定是否起脚；粉车最激进，蓝车只在被贴住时还手。</li>
+          <li><b>橡皮筋</b>：差距 &gt;500 时 ±6%，最后 1,200 单位关闭；不允许 AI 在终点前凭空加速。</li>
+        </ul>
+
+        <h3>6.9　调参表（建议初值）</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>参数</th><th>建议值</th><th>作用</th><th>调参方向</th></tr></thead>
+            <tbody>
+              <tr><td><code>playerMaxSpeed</code></td><td class="num">340</td><td>玩家极速</td><td>不动；靠弯道与障碍制造节奏</td></tr>
+              <tr><td><code>playerAccel</code></td><td class="num">300</td><td>加速度</td><td>0→340 约 2.2s；太低会拖沓</td></tr>
+              <tr><td><code>brakePower</code></td><td class="num">420</td><td>刹车减速度</td><td>调高更“点刹”，调低更滑</td></tr>
+              <tr><td><code>steerSpeed</code></td><td class="num">230</td><td>最大横向速度</td><td>与弯道曲率匹配，避免“转不过去”</td></tr>
+              <tr><td><code>steerResponse</code></td><td class="num">12</td><td>横向响应</td><td>越高越跟手，越低越有重量</td></tr>
+              <tr><td><code>minSteerFactor</code></td><td class="num">0.35</td><td>低速转向权限</td><td>防止原地掉头</td></tr>
+              <tr><td><code>centrifugal</code></td><td class="num">0.62</td><td>弯道外推</td><td>0.55–0.70 之间试</td></tr>
+              <tr><td><code>throttleLock</code></td><td class="num">0.65 / 0.22s</td><td>油门锁定阈值/保持</td><td>阈值低易误锁，高则难锁</td></tr>
+              <tr><td><code>driftMinSpeed</code></td><td class="num">200</td><td>漂移最低速度</td><td>太低会让漂移成为万能</td></tr>
+              <tr><td><code>driftLat</code></td><td class="num">1.45</td><td>漂移横向倍率</td><td>1.3–1.6</td></tr>
+              <tr><td><code>driftDecel</code></td><td class="num">220</td><td>漂移减速度</td><td>低于刹车，鼓励漂移过弯</td></tr>
+              <tr><td><code>driftBoost</code></td><td class="num">+22 / 0.5s</td><td>出弯奖励</td><td>太强会变成唯一解</td></tr>
+              <tr><td><code>draftRange</code></td><td class="num">40–120</td><td>尾流距离</td><td>太宽会变成常驻加速</td></tr>
+              <tr><td><code>kickRange</code></td><td class="num">92</td><td>踹击距离</td><td>默认值可保留</td></tr>
+              <tr><td><code>kickBoost</code></td><td class="num">+62 / 0.85s</td><td>命中加速</td><td>保证一次命中约 0.7s 收益</td></tr>
+              <tr><td><code>aiCornerFactor</code></td><td class="num">0.86 / 0.92 / 0.97</td><td>AI 弯道系数</td><td>按单独跑目标 57/53/50s 校准</td></tr>
+              <tr><td><code>rubberBand</code></td><td class="num">±6%</td><td>橡皮筋</td><td>只维持对抗，不决定胜负</td></tr>
+              <tr><td><code>saveInterval</code></td><td class="num">2.0s</td><td>自动存档</td><td>太频繁浪费，太久丢进度</td></tr>
+              <tr><td><code>levelLength</code></td><td class="num">13,800</td><td>关卡长度</td><td>与 TRACK.len 同步</td></tr>
+              <tr><td><code>resumeCountdown</code></td><td class="num">1.5s</td><td>恢复倒计时</td><td>低于 1s 容易一恢复就撞</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>6.10　名次场景验收（开发调参的靶子）</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>场景</th><th>操作描述</th><th>目标名次</th><th>目标用时</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><b>干净跑</b></td><td>完美起步、8 个弯不撞、2 次漂移出弯、2 次踹中、0 摔车</td><td class="num">1</td><td class="num">47–50s</td><td>熟练玩家的目标线</td></tr>
+              <tr><td><b>稳健跑</b></td><td>1 次撞桶、1 次被踹、1 次踹中、0 摔车</td><td class="num">2–3</td><td class="num">51–54s</td><td>普通玩家第一次通关</td></tr>
+              <tr><td><b>乱撞跑</b></td><td>3 次摔车、2 次撞卡车、不踹、不漂移</td><td class="num">4</td><td class="num">58s+</td><td>明确告诉玩家“名次是操作的结果”</td></tr>
+              <tr><td><b>不操作</b></td><td>不推油门、不转向，靠惯性滑行</td><td class="num">4 / DNF</td><td class="num">—</td><td>不能出现“挂机也能完赛”</td></tr>
+              <tr><td><b>只踹不跑</b></td><td>全程追人踹、错过刹车点</td><td class="num">3–4</td><td class="num">55s+</td><td>防止“格斗取代竞速”</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">这张表要交给测试做“脚本化试玩”：同一名测试者按五种方式各跑 2 次，记录名次与用时；如果“干净跑”和“乱撞跑”差距不到 2 个名次，先调 AI 弯道系数与障碍惩罚，不要先加数值。</p>
+      </section>
+
+      <!-- ==================== 07 ==================== -->
+      <section id="s7">
+        <div class="sec-num">Section 07</div>
+        <h2>障碍与奖励：让赛道有「句子」，而不是随机撒点</h2>
+        <p class="lede">障碍的目的不是让玩家撞，而是逼玩家做选择：走安全线还是风险线、现在超车还是等下一个弯。所有障碍都必须可读、可躲、有代价，也有对应的奖励。</p>
+
+        <h3>7.1　六条公平性规则</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>规则</th><th>具体约束</th><th>为什么</th></tr></thead>
+            <tbody>
+              <tr><td><b>可读</b></td><td>轻/中障碍在视距内自然可见；重障碍在 400 单位前出现警示图标/闪烁灯。</td><td>玩家必须先看见，才能谈“操作”。</td></tr>
+              <tr><td><b>可躲</b></td><td>任何 z 位置至少保留 <b>45% 路宽</b>（270 单位）的安全通道；卡车至少保留 55%。</td><td>不能出现“无解墙”。</td></tr>
+              <tr><td><b>不阴人</b></td><td>重障碍不放在盲弯弯心；距离弯心至少 120 单位；重障碍之间至少 1,500 单位。</td><td>给玩家反应与变线空间。</td></tr>
+              <tr><td><b>终点干净</b></td><td>起点前 600、终点前 600 单位不设任何障碍；最后一次危险在 z≈12,100。</td><td>避免“最后一步被阴”毁掉整局。</td></tr>
+              <tr><td><b>有节奏</b></td><td>轻/中/重交替；连续两个轻障碍后至少留 450 单位缓冲；重障碍前至少 500 单位净空；不连续放两个重障碍。</td><td>紧张—释放的呼吸感。</td></tr>
+              <tr><td><b>有选择</b></td><td>风险线（内线/窄侧）放氮气或跳台；安全线更宽但慢 0.3–0.8 秒。</td><td>让“敢不敢”成为玩法，而不是纯惩罚。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>7.2　障碍类型</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>类型</th><th>视觉</th><th>碰撞/触发</th><th>速度后果</th><th>控制后果</th><th>时间成本</th><th>反馈</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><b>锥桶</b><br><span class="tag p0">轻</span></td>
+                <td>橙白条纹小锥，3–4 个一组</td>
+                <td>AABB 28×28；撞到即飞</td>
+                <td>×0.94</td>
+                <td>无</td>
+                <td class="num">+0.4s</td>
+                <td>锥桶翻滚、轻微震屏、短促“啪”</td>
+              </tr>
+              <tr>
+                <td><b>油桶</b><br><span class="tag p1">中</span></td>
+                <td>红白铁桶，单个或两个</td>
+                <td>AABB 40×40；撞到飞向前方</td>
+                <td>×0.55</td>
+                <td>硬直 0.35s</td>
+                <td class="num">+1.0s</td>
+                <td>桶飞、火花、震屏 8、顿帧 0.04s</td>
+              </tr>
+              <tr>
+                <td><b>事故卡车</b><br><span class="tag p0">重</span></td>
+                <td>横停的货车，占一条车道，双闪</td>
+                <td>AABB 170×220；速度 ≥180 直接摔车，否则 ×0.15 + 硬直 0.8s</td>
+                <td>摔车/近乎停下</td>
+                <td>2.8s 恢复</td>
+                <td class="num">+3.2s</td>
+                <td>慢镜 0.2s、震屏 18、红闪、镜头跟随</td>
+              </tr>
+              <tr>
+                <td><b>油渍</b><br><span class="tag p1">控制</span></td>
+                <td>深色反光椭圆，边缘有彩虹色</td>
+                <td>进入后 1.2s 内抓地力下降</td>
+                <td>无直接掉速</td>
+                <td>转向 ×0.35 + 左右摆动</td>
+                <td class="num">+1.2s（若撞墙）</td>
+                <td>车身摇晃、胎痕、提示「打滑」</td>
+              </tr>
+              <tr>
+                <td><b>跳台</b><br><span class="tag ok">奖励/风险</span></td>
+                <td>沙色木质斜坡，前方有落点阴影</td>
+                <td>速度 ≥220：腾空 0.55s，免疫地面障碍；&lt;220：踉跄</td>
+                <td>成功 +8% 速度 0.5s；失败 ×0.6</td>
+                <td>腾空期间转向减弱</td>
+                <td class="num">−0.5s / +0.8s</td>
+                <td>腾空、落地扬尘、短暂速度线</td>
+              </tr>
+              <tr>
+                <td><b>落石</b><br><span class="tag p0">重</span></td>
+                <td>3 块大小不一的岩石，斜向排布</td>
+                <td>每块 AABB 50×50；速度 ≥180 摔车，否则 ×0.3 + 硬直 0.6s</td>
+                <td>摔车/重掉速</td>
+                <td>2.8s 恢复</td>
+                <td class="num">+3.2s</td>
+                <td>碎石飞溅、震屏 16、尘土</td>
+              </tr>
+              <tr>
+                <td><b>氮气罐</b><br><span class="tag ok">奖励</span></td>
+                <td>青色气罐，带光晕</td>
+                <td>拾取即消失</td>
+                <td>立即 +62 速度，持续 1.0s</td>
+                <td>无</td>
+                <td class="num">−0.6s</td>
+                <td>青色闪光、速度线、HUD 槽满</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>7.3　出现节奏</h3>
+        <p>固定数据表，<b>不使用随机生成</b>。这样同一关的记录可比、存档可恢复、测试可复现；AI 的差异只来自反应与走线，不来自“这次刷了什么”。</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>#</th><th>z</th><th>位置/组合</th><th>类型</th><th>安全线</th><th>设计意图</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td class="num">780</td><td>路中央 3 个锥桶</td><td>锥桶</td><td>左右均可</td><td>第一次“需要转向”，不惩罚</td></tr>
+              <tr><td>2</td><td class="num">1,400</td><td>右侧外线 +170</td><td>油桶</td><td>内线</td><td>第一次“选线”，撞了只掉 1 秒</td></tr>
+              <tr><td>3</td><td class="num">2,200</td><td>中左 −50，半径 70</td><td>油渍</td><td>右侧</td><td>教“抓地力”概念</td></tr>
+              <tr><td>4</td><td class="num">3,150</td><td>内线 +80 跳台，落点氮气</td><td>跳台 + 氮气</td><td>外线绕开</td><td>第一次风险/奖励分线</td></tr>
+              <tr><td>5</td><td class="num">3,880</td><td>外侧 +140，2 个</td><td>锥桶</td><td>内线</td><td>S 弯里的轻干扰</td></tr>
+              <tr><td>6</td><td class="num">4,450</td><td>±70 交错 3 个</td><td>锥桶阵</td><td>蛇形</td><td>发卡前的节奏练习</td></tr>
+              <tr><td>7</td><td class="num">5,400</td><td>外侧 +150，半径 80</td><td>油渍</td><td>内线</td><td>惩罚发卡出弯贪外线</td></tr>
+              <tr><td>8</td><td class="num">6,450</td><td>左侧 −150，占 170 宽</td><td>事故卡车</td><td>右侧</td><td>第一次重障碍；右侧正好是右弯内线</td></tr>
+              <tr><td>9</td><td class="num">7,000</td><td>外侧 +160 油桶；内线 −70 氮气</td><td>油桶 + 氮气</td><td>二选一</td><td>“稳”还是“贪”</td></tr>
+              <tr><td>10</td><td class="num">7,700</td><td>弯心 +40，半径 80</td><td>油渍</td><td>外线</td><td>漂移路线的考验</td></tr>
+              <tr><td>11</td><td class="num">8,320</td><td>右侧 +150，3 块</td><td>落石</td><td>左侧</td><td>第二次重障碍；左侧是左弯内线</td></tr>
+              <tr><td>12</td><td class="num">9,000</td><td>中央 3 个</td><td>锥桶</td><td>左右</td><td>直道上的轻干扰，保持注意力</td></tr>
+              <tr><td>13</td><td class="num">10,020</td><td>左侧 −150，占 170 宽</td><td>事故卡车</td><td>右侧</td><td>第三次重障碍；右侧是右发卡内线</td></tr>
+              <tr><td>14</td><td class="num">10,600</td><td>弯心外侧 +120，半径 70</td><td>油渍</td><td>内线</td><td>发卡弯心打滑，轻惩罚</td></tr>
+              <tr><td>15</td><td class="num">11,050</td><td>外侧 +130，2 个</td><td>锥桶</td><td>内线</td><td>S 反向的重心切换</td></tr>
+              <tr><td>16</td><td class="num">11,650</td><td>中/右 +40、+120，2 个</td><td>油桶</td><td>左侧</td><td>最后一次并排前的障碍</td></tr>
+              <tr><td>17</td><td class="num">12,100</td><td>外侧 +130，半径 80</td><td>油渍</td><td>内线</td><td>左长弯的打滑陷阱</td></tr>
+              <tr><td>18</td><td class="num">12,850</td><td>中央跳台 + 落点 2 个氮气</td><td>跳台 + 氮气</td><td>左右绕开也可</td><td>终点前的最后奖励，不计惩罚</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">重障碍间隔：6,450 → 8,320（1,870）→ 10,020（1,700），满足 ≥1,500。最后一个危险在 12,100，终点 13,800，留 1,700 单位（约 6 秒）干净冲刺。轻障碍允许出现在弯心（如 #14 油渍），但必须保留 ≥50% 路宽；重障碍一律放在直线或弯前入口。</p>
+
+        <h3>7.4　惩罚与奖励总表</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>行为</th><th>时间</th><th>分数</th><th>名次影响</th><th>玩家应该学到</th></tr></thead>
+            <tbody>
+              <tr><td>撞锥桶</td><td class="num">+0.4s</td><td class="num">−30</td><td>小</td><td>锥桶可以撞，但没必要</td></tr>
+              <tr><td>撞油桶</td><td class="num">+1.0s</td><td class="num">−60</td><td>中</td><td>提前变线比撞了再救便宜</td></tr>
+              <tr><td>撞卡车/落石</td><td class="num">+3.2s</td><td class="num">−120</td><td>大</td><td>重障碍必须让线</td></tr>
+              <tr><td>压油渍后撞墙</td><td class="num">+1.2s</td><td class="num">−60</td><td>中</td><td>油渍上不要大角度转向</td></tr>
+              <tr><td>跳台成功</td><td class="num">−0.5s</td><td class="num">+80</td><td>中</td><td>速度够才跳，跳台是奖励</td></tr>
+              <tr><td>拾取氮气</td><td class="num">−0.6s</td><td class="num">+60</td><td>中</td><td>风险线值得走</td></tr>
+              <tr><td>踹中对手</td><td class="num">−0.7s（自己）</td><td class="num">+120</td><td>大</td><td>贴身战斗是超车手段</td></tr>
+              <tr><td>被踹/被撞摔车</td><td class="num">+2.8s</td><td class="num">−120</td><td>大</td><td>并排很危险，先手很重要</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>7.5　与操控、AI 的耦合</h3>
+        <ul>
+          <li><b>障碍不是独立系统</b>：锥桶/油桶/卡车都用和车手一致的 AABB 判定；跳台改变 <code>airTimer</code>；油渍改变转向系数。不要为障碍写一套新的物理。</li>
+          <li><b>AI 同样受影响</b>：AI 会被油桶/卡车撞、会压油渍、会摔；玩家可以通过把 AI 逼向外线（靠近障碍）来制造失误，这是“乱斗”的一部分。</li>
+          <li><b>踹击与障碍联动（P2，可选）</b>：踹击可以击飞锥桶/油桶，飞行中的桶命中对手造成 0.5s 硬直。它很爽，但会增加投射物状态与存档复杂度；本期不做，留作后续亮点。</li>
+          <li><b>漂移与油渍冲突</b>：油渍上漂移会放大摆动，但不会取消漂移；玩家应学会“油渍上回正”。</li>
+        </ul>
+
+        <div class="callout risk">
+          <div class="ct">最容易被做坏的地方</div>
+          <p>把障碍放在“玩家刚从弯里出来、视线还没回正”的位置。所有重障碍都必须放在<b>直线或弯前入口</b>，并且安全线就是下一个弯的内线；这样障碍在惩罚之外，还在教走线。</p>
+        </div>
+
+        <h3>7.6　表现与反馈</h3>
+        <ul>
+          <li>所有障碍有<b>地面阴影</b>，帮助判断距离；重障碍有双闪/警示牌，提前 400 单位提示。</li>
+          <li>撞击反馈沿用现有三件套：顿帧、震屏、方向火花；重障碍加 0.2s 慢镜与红闪。动态强度设为「关」时，震屏/红闪/慢镜为 0。</li>
+          <li>HUD 在重障碍进入 500 单位且位于玩家车道时，显示闪烁的警示箭头，指向安全侧；这是“可躲”的最后一道保险。</li>
+          <li>氮气罐/跳台用青色高亮，和红色的危险形成稳定色彩语言；不要只靠形状区分。</li>
+        </ul>
+
+        <h3>7.7　本期不做</h3>
+        <ul class="cross">
+          <li>移动车流、警察、行人：需要 AI 避障与更宽赛道撑底，且与“单文件零依赖”无关，放到后续。</li>
+          <li>随机障碍：会破坏记录可比性与存档恢复；本期全部固定。</li>
+          <li>可击飞的投射物：见 7.5，P2 再评估。</li>
+          <li>路宽变化/窄桥：需要改渲染与边界，收益不如固定障碍直接；P2。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 08 ==================== -->
+      <section id="s8">
+        <div class="sec-num">Section 08</div>
+        <h2>存档与闯关记录</h2>
+        <p class="lede">继续游戏能不能成立，取决于存档是否“像视频进度条一样”可信。本期只存一个键、一份 JSON，但字段要足够恢复一局，且任何异常都不能让玩家卡死。</p>
+
+        <h3>8.1　存储策略</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>项目</th><th>方案</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>存储介质</td><td><code>localStorage</code></td><td>单文件、离线可用；不使用 IndexedDB（过重）、不使用 Cookie（容量小）。</td></tr>
+              <tr><td>键名</td><td><code>racing.save.v1</code></td><td>版本写进键名与 JSON 的 <code>v</code> 字段，便于迁移。</td></tr>
+              <tr><td>体积</td><td>约 3–5 KB</td><td>只存逻辑状态，不存 Matter 刚体、粒子、相机、DOM。</td></tr>
+              <tr><td>写入频率</td><td>2 秒一次 + 事件触发</td><td>比赛中每 2 秒、暂停、切后台、重事件；避免每帧写。</td></tr>
+              <tr><td>失败回退</td><td>内存存档</td><td><code>localStorage</code> 不可用（隐私模式、<code>file://</code> 限制）时，本次会话内仍可继续；首页提示一次。</td></tr>
+              <tr><td>多标签</td><td>最后写入为准</td><td>监听 <code>storage</code> 事件刷新记录；不合并两份 run，避免状态错乱。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>8.2　数据结构</h3>
+        <pre><code>{
+  <span class="s">"v"</span>: 1,
+  <span class="s">"savedAt"</span>: 1798614000000,
+  <span class="s">"settings"</span>: {
+    <span class="s">"intensity"</span>: <span class="s">"normal"</span>,
+    <span class="s">"control"</span>: <span class="s">"joystick"</span>,
+    <span class="s">"hints"</span>: true
+  },
+  <span class="s">"progress"</span>: {
+    <span class="s">"unlockedLevels"</span>: 1,
+    <span class="s">"tutorialSeen"</span>: true,
+    <span class="s">"totalPlays"</span>: 7,
+    <span class="s">"totalKicks"</span>: 33
+  },
+  <span class="s">"records"</span>: {
+    <span class="s">"level1"</span>: {
+      <span class="s">"bestRank"</span>: 1,
+      <span class="s">"bestTimeMs"</span>: 48320,
+      <span class="s">"bestScore"</span>: 4120,
+      <span class="s">"bestKicks"</span>: 6,
+      <span class="s">"minCrashes"</span>: 0,
+      <span class="s">"clears"</span>: 3,
+      <span class="s">"plays"</span>: 7,
+      <span class="s">"firstClearAt"</span>: 1798600000000,
+      <span class="s">"lastPlayedAt"</span>: 1798613000000,
+      <span class="s">"lastRuns"</span>: [
+        { <span class="s">"rank"</span>: 1, <span class="s">"timeMs"</span>: 48320, <span class="s">"score"</span>: 4120, <span class="s">"crashes"</span>: 0, <span class="s">"at"</span>: 1798613000000 }
+      ]
+    }
+  },
+  <span class="s">"run"</span>: {
+    <span class="s">"levelId"</span>: 1,
+    <span class="s">"elapsedMs"</span>: 21400,
+    <span class="s">"trackLen"</span>: 13800,
+    <span class="s">"finishedOrder"</span>: [<span class="s">"ai1"</span>],
+    <span class="s">"player"</span>: {
+      <span class="s">"x"</span>: 120.5, <span class="s">"z"</span>: 6550.2, <span class="s">"speed"</span>: 286.4, <span class="s">"state"</span>: 0,
+      <span class="s">"stunTimer"</span>: 0, <span class="s">"getupTimer"</span>: 0, <span class="s">"hitCd"</span>: 0,
+      <span class="s">"kickPhase"</span>: 0, <span class="s">"kickTimer"</span>: 0, <span class="s">"kickCd"</span>: 0.42,
+      <span class="s">"boost"</span>: 0, <span class="s">"boostTimer"</span>: 0,
+      <span class="s">"airTimer"</span>: 0, <span class="s">"oilTimer"</span>: 0, <span class="s">"draftTimer"</span>: 0.6,
+      <span class="s">"throttleLocked"</span>: true
+    },
+    <span class="s">"rivals"</span>: [
+      { <span class="s">"id"</span>: <span class="s">"ai0"</span>, <span class="s">"x"</span>: 40.2, <span class="s">"z"</span>: 6720.8, <span class="s">"speed"</span>: 262, <span class="s">"state"</span>: 0,
+        <span class="s">"stunTimer"</span>: 0, <span class="s">"getupTimer"</span>: 0, <span class="s">"hitCd"</span>: 0,
+        <span class="s">"kickPhase"</span>: 0, <span class="s">"kickTimer"</span>: 0, <span class="s">"kickCd"</span>: 1.2,
+        <span class="s">"aiKickCd"</span>: 2.4, <span class="s">"aggro"</span>: 0, <span class="s">"lane"</span>: -140,
+        <span class="s">"wobblePhase"</span>: 3.1, <span class="s">"done"</span>: false }
+    ],
+    <span class="s">"obstacles"</span>: { <span class="s">"o08"</span>: <span class="s">"hit"</span>, <span class="s">"o09"</span>: <span class="s">"picked"</span> },
+    <span class="s">"counters"</span>: {
+      <span class="s">"kicks"</span>: 2, <span class="s">"crashes"</span>: 0,
+      <span class="s">"obstacleHits"</span>: 1, <span class="s">"obstaclePenalty"</span>: 60,
+      <span class="s">"pickups"</span>: 1, <span class="s">"perfectStart"</span>: true
+    }
+  }
+}</code></pre>
+        <p class="small">不存：相机、粒子、震屏、慢镜、计时器句柄、DOM 状态、Matter 内部速度。恢复时全部重算/清零，避免“恢复后还在抖”。</p>
+
+        <h3>8.3　字段说明</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>v</code></td><td>number</td><td>是</td><td>结构版本；不等于当前版本时走迁移/丢弃 run。</td></tr>
+              <tr><td><code>settings</code></td><td>object</td><td>是</td><td>动态强度、操作方式、提示开关；缺字段用默认值补齐。</td></tr>
+              <tr><td><code>progress.unlockedLevels</code></td><td>number</td><td>是</td><td>本期恒为 1；为后续关卡留位。</td></tr>
+              <tr><td><code>records.level1</code></td><td>object</td><td>否</td><td>没有记录时缺省；不要写一堆 0。</td></tr>
+              <tr><td><code>records.level1.bestRank</code></td><td>1–4</td><td>是</td><td>越小越好；DNF 记 4。</td></tr>
+              <tr><td><code>bestTimeMs</code></td><td>number | null</td><td>否</td><td>只统计完成比赛的局；DNF 不更新。</td></tr>
+              <tr><td><code>lastRuns</code></td><td>array(5)</td><td>是</td><td>最新在前；超出 5 条丢弃最旧。</td></tr>
+              <tr><td><code>run</code></td><td>object | null</td><td>否</td><td>没有未完成比赛时为 null；完成/放弃后清空。</td></tr>
+              <tr><td><code>run.elapsedMs</code></td><td>number</td><td>是</td><td>只累计 RACING 时间；暂停/倒计时不计。</td></tr>
+              <tr><td><code>run.player.x/z</code></td><td>number</td><td>是</td><td>世界坐标；必须落在 0–trackLen 内。</td></tr>
+              <tr><td><code>run.player.state</code></td><td>0–4</td><td>是</td><td>RIDING / KNOCKED / GROUNDED / GETUP / REBOARD。</td></tr>
+              <tr><td><code>run.obstacles</code></td><td>object</td><td>否</td><td>只存被撞飞/被拾取的障碍 ID；未记录=完好。</td></tr>
+              <tr><td><code>counters</code></td><td>object</td><td>是</td><td>踹中、摔车、撞障次数与扣分、拾取、完美起步；用于结算与分数。</td></tr>
+              <tr><td><code>counters.obstaclePenalty</code></td><td>number</td><td>是</td><td>撞障扣分累计（锥桶 30 / 油桶 60 / 油渍 60 / 卡车与落石 120），避免结算时重算类型。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>8.4　保存与清除时机</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>时机</th><th>动作</th><th>原因</th></tr></thead>
+            <tbody>
+              <tr><td>GO 后 0.5s</td><td>写第一份 run</td><td>确保“继续”至少有一个可恢复点</td></tr>
+              <tr><td>RACING 每 2s</td><td>写 run（仅玩家 RIDING 时）</td><td>刷新位置/名次/计时；不存摔飞/腾空中间态</td></tr>
+              <tr><td>暂停 / 切后台</td><td>立即写 run（任何状态）</td><td>最容易被中断的时刻，宁可恢复在摔车中</td></tr>
+              <tr><td>pagehide / beforeunload</td><td>best-effort 写 run</td><td>关闭标签/刷新前的最后机会；失败也不阻塞</td></tr>
+              <tr><td>踹中 / 拾取</td><td>立即写 run</td><td>名次与资源变化大，防止回退</td></tr>
+              <tr><td>撞重障 / 摔车</td><td>恢复 RIDING 后写</td><td>避免「继续」从摔飞瞬间开始</td></tr>
+              <tr><td>恢复比赛</td><td>不写，先进入 1.5s 倒计时</td><td>避免把“倒计时中”的状态存进去</td></tr>
+              <tr><td>冲线 / DNF</td><td>清空 run，更新 records</td><td>一局结束，继续按钮应禁用</td></tr>
+              <tr><td>点「重新开始」</td><td>清空 run，开新局</td><td>明确放弃旧进度</td></tr>
+              <tr><td>点「新游戏 → 开始比赛」</td><td>清空旧 run，开新局</td><td>覆盖确认后执行</td></tr>
+              <tr><td>重置全部存档</td><td>删除键，清内存</td><td>回到首次启动</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>8.5　恢复流程</h3>
+        <ol>
+          <li><b>校验</b>：<code>v</code> 匹配、<code>run</code> 非空、<code>levelId</code> 存在、<code>z</code> 在 0–trackLen、<code>elapsedMs</code> ≥0、rivals 数量=3。</li>
+          <li><b>重建世界</b>：<code>World.clear</code> → 新 engine → 创建 4 个车手 → 按快照 <code>placeRacer</code>（位置 + 速度清零）。</li>
+          <li><b>灌入逻辑状态</b>：speed/state/计时器/冷却/boost/air/oil/draft/lock/line；AI 的 lane/wobble/aiKickCd/aggro。</li>
+          <li><b>灌入障碍</b>：按 <code>run.obstacles</code> 把已撞/已拾取的障碍标记为 gone；其余重置为初始。</li>
+          <li><b>恢复计数</b>：kicks/crashes/obstacleHits/obstaclePenalty/pickups/perfectStart；<code>finishedOrder</code> 与 AI 的 <code>done</code>。</li>
+          <li><b>相机与 FX</b>：<code>updateCamera(0, true)</code>；FX 全部清零；粒子清空。</li>
+          <li><b>进入恢复倒计时</b>：1.5s，显示「3-2-1」；倒计时结束进入 RACING，按快照恢复油门锁定状态：锁定则 GO 后直接加速，未锁定则需玩家上推。</li>
+          <li><b>失败回退</b>：任何一步异常，清空 run、回首页、提示「存档不可用」；绝不把玩家留在黑屏。</li>
+        </ol>
+
+        <h3>8.6　记录与计分</h3>
+        <p>名次是第一记录，时间和分数是第二层。分数只用于“同关不同局”的自我比较，不做排行榜。</p>
+        <pre><code><span class="c">// 结算分数（0–9999，展示用，不参与胜负）</span>
+score = 完赛基础 1000
+      + 名次奖励  (1st 1500 / 2nd 900 / 3rd 500 / 4th 0)
+      + 时间奖励  min(600, max(0, (60 - 用时秒) * 20))
+      + 踹中奖励  min(600, 踹中次数 * 120)
+      + 拾取奖励  氮气罐数量 * 60
+      + 跳台成功  80 / 次
+      + 完美起步  150
+      + 零摔车    300（仅完赛且 crashes=0）
+      - 撞障惩罚  按类型累加：锥桶 30 / 油桶 60 / 油渍 60 / 卡车与落石 120
+      - 摔车惩罚  摔车次数 * 120
+      → clamp(0, 9999)</code></pre>
+        <ul>
+          <li><b>DNF</b>：没有完赛基础、没有时间奖励、没有零摔车奖励；名次记 4；只保留惩罚与踹中/拾取。</li>
+          <li><b>新纪录判定</b>：更新前比较 <code>bestRank</code>、<code>bestTimeMs</code>、<code>bestScore</code>，分别显示「最佳名次/最佳用时/最佳分数」徽章；不要只显示一个笼统的 NEW RECORD。</li>
+          <li><b>lastRuns</b>：每局结束插入一条 <code>{rank, timeMs, score, crashes, at}</code>，最多 5 条；DNF 的 <code>timeMs</code> 为 null。</li>
+        </ul>
+
+        <h3>8.7　异常与迁移</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>异常</th><th>处理</th><th>玩家看到</th></tr></thead>
+            <tbody>
+              <tr><td><code>localStorage</code> 抛异常/不可用</td><td><code>storageOk=false</code>，改用内存对象</td><td>首页底部一行「当前环境无法保存进度」；游戏仍可玩</td></tr>
+              <tr><td>JSON 解析失败</td><td>尝试读 <code>racing.save.v1.bak</code>；再失败则只清 run，保留可解析的 records/settings</td><td>toast「存档已损坏，已保留历史记录」</td></tr>
+              <tr><td>版本不匹配</td><td>调用迁移函数；无法迁移则丢弃 run，保留 settings，records 按字段尽力保留</td><td>toast「存档版本已更新」</td></tr>
+              <tr><td>写入配额满</td><td>停用自动保存，保留内存存档</td><td>toast「存储空间不足，进度只在本次会话有效」</td></tr>
+              <tr><td>多标签同时写</td><td>最后写入为准；<code>storage</code> 事件刷新 records</td><td>不弹窗，避免打断</td></tr>
+              <tr><td>系统时间异常</td><td>计时只用 <code>elapsedMs</code> 累加；日期只用于展示</td><td>无感</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout dev">
+          <div class="ct">给开发的最小实现</div>
+          <p>一个 <code>loadSave()</code>、一个 <code>saveRun()</code>、一个 <code>clearRun()</code>、一个 <code>updateRecords()</code> 就够了。不要在每帧序列化整个 <code>player</code>（里面有 Matter 刚体引用，会循环/爆体积）；只挑第 8.3 节列出的字段。</p>
+        </div>
+      </section>
+
+      <!-- ==================== 09 ==================== -->
+      <section id="s9">
+        <div class="sec-num">Section 09</div>
+        <h2>HUD 与视觉：让名次、状态、危险一眼可读</h2>
+        <p class="lede">沿用现有的 90 年代印刷插画风：粗墨边、平涂色块、斜体贴纸。新增的 UI 不引入新字体、不引入图片，全部用 DOM/CSS 与 Canvas 绘制。</p>
+
+        <h3>9.1　比赛 HUD 布局</h3>
+        <div class="wire" style="max-width:320px;margin:18px 0">
+          <div class="screen" style="min-height:460px">
+            <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <div style="font-size:30px;font-weight:900;font-style:italic;line-height:1;color:#ffd24a">2<span style="font-size:14px;color:#fdf7ea">/4</span></div>
+                <div style="font-family:monospace;font-size:8.5px;letter-spacing:.1em;opacity:.8">第 2 名 ▲1</div>
+                <div style="width:118px;height:7px;border:1px solid rgba(253,247,234,.65);margin-top:7px;position:relative">
+                  <i style="display:block;width:62%;height:100%;background:#ffd24a"></i>
+                  <i style="position:absolute;left:62%;top:-3px;width:6px;height:11px;background:#ff4b3a;border:1px solid #191410"></i>
+                </div>
+                <div style="font-family:monospace;font-size:8px;opacity:.75;margin-top:4px">ACT 2 · 剩余 62%</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:30px;font-weight:900;font-style:italic;line-height:1;color:#ffd24a">184</div>
+                <div style="font-family:monospace;font-size:8px;letter-spacing:.12em;opacity:.8">KM/H</div>
+                <div style="width:70px;height:7px;border:1px solid rgba(253,247,234,.6);margin-top:6px"><i style="display:block;width:45%;height:100%;background:#4de1ff"></i></div>
+                <div style="margin-top:8px;font-size:9px;border:1px solid rgba(253,247,234,.6);padding:3px 7px">Ⅱ</div>
+              </div>
+            </div>
+            <div style="position:absolute;left:16px;right:16px;top:150px;z-index:2;text-align:center;font-size:9px;color:#ffd24a;letter-spacing:.08em">⚠ 卡车 400m · 安全线 →</div>
+            <div style="position:absolute;left:20px;bottom:22px;width:76px;height:76px;border-radius:50%;border:2px solid rgba(253,247,234,.7);background:rgba(25,20,16,.35);z-index:2">
+              <i style="position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fdf7ea;border:2px solid #191410;display:block"></i>
+            </div>
+            <div style="position:absolute;right:14px;bottom:18px;z-index:2;text-align:right">
+              <span style="display:inline-block;width:44px;height:44px;border-radius:50%;background:#d94b39;border:2px solid #191410;margin:0 4px;font-size:8px;line-height:40px;text-align:center">左踹</span>
+              <span style="display:inline-block;width:44px;height:44px;border-radius:50%;background:#d94b39;border:2px solid #191410;font-size:8px;line-height:40px;text-align:center">右踹</span>
+              <div style="margin-top:6px"><span style="display:inline-block;padding:5px 12px;border-radius:12px;background:#5a5470;border:2px solid #191410;font-size:8px">刹车</span></div>
+            </div>
+            <div style="position:absolute;left:0;right:0;bottom:8px;text-align:center;z-index:2;font-family:monospace;font-size:8px;opacity:.7">油门锁定 ✓ · DRIFT - · 踹击就绪</div>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>区域</th><th>内容</th><th>更新频率</th><th>规则</th></tr></thead>
+            <tbody>
+              <tr><td>左上</td><td>名次 2/4、名次变化 ▲1 / ▼1、进度条、赛段</td><td>10Hz / 变化时</td><td>名次变化动画 0.6s；进度条用百分比，不再显示“距终点 X 米”</td></tr>
+              <tr><td>右上</td><td>速度、氮气槽、暂停键</td><td>10Hz</td><td>速度取绝对值；倒车时显示 R</td></tr>
+              <tr><td>底部左</td><td>虚拟摇杆</td><td>触摸时</td><td>死区 12%，回中动画；首页/暂停隐藏</td></tr>
+              <tr><td>底部右</td><td>刹车、左踹、右踹</td><td>触摸/冷却</td><td>踹击冷却用透明度+扇形遮罩；范围内发光</td></tr>
+              <tr><td>中央</td><td>倒计时、toast、危险警示</td><td>事件</td><td>toast 不遮挡弯道；危险警示在屏幕上方 1/3 以外</td></tr>
+              <tr><td>车手头顶</td><td>名字/箭头（可选）</td><td>—</td><td>只给玩家一个箭头，不给 AI 标签，保持画面干净</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>9.2　关键反馈</h3>
+        <ul>
+          <li><b>名次变化</b>：超车瞬间在名次旁弹「▲1」青色，被超弹「▼1」红色；0.6 秒后淡出。这是“操作有结果”的最直接反馈。</li>
+          <li><b>踹击提示</b>：对手进入 92 单位且冷却就绪时，左右踹按钮外圈发光；命中后按钮短暂变亮，踹空后变灰 0.3 秒。</li>
+          <li><b>油门锁定</b>：HUD 底部一个小锁图标 + 「油门锁定」；刹车时图标闪一下消失。</li>
+          <li><b>漂移</b>：速度表下方显示「DRIFT」，出弯奖励时闪「+BOOST」。</li>
+          <li><b>危险警示</b>：重障碍进入 500 单位且玩家在其车道 → 顶部闪烁箭头，指向安全侧；不显示具体距离数字，避免增加认知负担。</li>
+          <li><b>赛段</b>：进度条下方显示「ACT 2 · 剩余 62%」，让玩家知道还有多久。</li>
+        </ul>
+
+        <h3>9.3　结算与暂停的视觉</h3>
+        <ul>
+          <li><b>结算</b>：全屏暗底 + 大号名次；奖牌用 90 年代贴纸圆章；时间用等宽数字；分数拆解三行；按钮至少 56px 高。</li>
+          <li><b>新纪录</b>：在对应数字旁盖一个倾斜的「NEW」章，不用大面积动画；避免和“未晋级”的负面情绪冲突。</li>
+          <li><b>暂停</b>：半透明暗底 + 当前名次/用时；「已自动保存」用小字放在底部，不抢主按钮。</li>
+          <li><b>第 4 名</b>：标题「未晋级」，副文案「与第 3 名相差 2.4 秒 · 再试一次」，把失败转成下一次目标。</li>
+        </ul>
+
+        <h3>9.4　视觉规范</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>元素</th><th>规范</th></tr></thead>
+            <tbody>
+              <tr><td>调色板</td><td>沿用现有 <code>PAL</code>：墨黑 #1b1622、纸白 #fdf7ea、太阳黄 #ffd24a、橙红 #d94b39、青 #4de1ff、紫 #4a2350。新增 UI 不超过 12 色。</td></tr>
+              <tr><td>字体</td><td>系统黑体；标题粗斜体、轻微旋转 −2°；数字用等宽。不引入外部字体。</td></tr>
+              <tr><td>描边</td><td>所有面板/按钮 2–3px 墨边 + 3–5px 硬阴影；不用模糊阴影。</td></tr>
+              <tr><td>贴纸感</td><td>主按钮轻微倾斜；选中态用偏移 3px 模拟“按下去”；禁用态去饱和，不加透明度动画。</td></tr>
+              <tr><td>动效</td><td>只做位移/透明度/缩放；不做持续发光；尊重「动态强度=关」。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>9.5　响应式与可访问性</h3>
+        <ul>
+          <li><b>竖屏 390×844</b>：HUD 上移，摇杆左下，刹车/踹击右下；首页按钮纵向铺满，底部留安全区。</li>
+          <li><b>横屏 844×390</b>：HUD 左右分栏；首页按钮右侧一列；避免摇杆挡住刹车。</li>
+          <li><b>桌面 1280×720 / 1920×1080</b>：首页内容居中偏右，背景保留赛道；键盘提示显示在按钮下方。</li>
+          <li><b>可访问性</b>：最小点击 48×48；名次用数字+奖牌，不只靠颜色；红闪不超过 0.15s；动态强度可关闭震屏/慢镜/速度线。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 10 ==================== -->
+      <section id="s10">
+        <div class="sec-num">Section 10</div>
+        <h2>技术落地范围：只改一个文件，仍然零依赖</h2>
+        <p class="lede">下面按 v2（1,691 行）标注改动位置，方便直接拆需求卡。原则：不改 matter.min.js、不改资源文件名、不新增文件、不发网络请求。</p>
+
+        <h3>10.1　改动地图</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>区域</th><th>v2 位置</th><th>要做什么</th><th>影响/风险</th><th>优先级</th></tr></thead>
+            <tbody>
+              <tr><td>HTML 覆盖层</td><td>L133–137 之后</td><td>新增 BOOT/HOME/BRIEF/RECORDS/SETTINGS/PAUSE/RESULT/CONFIRM/TOAST 容器；复用 <code>.ink</code>、<code>.btn</code></td><td>z-index 与 pointer-events 必须成对；隐藏层不能挡住摇杆</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>CSS</td><td>L17–112</td><td>面板、按钮、记录卡、设置行、确认框、响应式、安全区</td><td>移动端模糊/大阴影会掉帧；只用 transform/opacity</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>CONFIG</td><td>L176–236</td><td>新增第 6.9 节参数；保留现有手感参数</td><td>所有手感仍集中在 CONFIG，试玩只调数值</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>赛道数据</td><td>L239–258</td><td>追加 16 段到 13,800；同步 <code>TRACK.len</code></td><td>远景/近景物件密度需跟着扩；检查终点渲染</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>障碍数据</td><td>L258 之后</td><td>新增固定 <code>OBSTACLES</code> 表（18 组），含 type/z/lateral/size/state</td><td>不要随机生成；ID 要稳定，供存档引用</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>启动流程</td><td>L1685–1688</td><td>去掉启动即 <code>resetGame()</code>；改为 BOOT → HOME；首页只渲染静态背景</td><td>不能白屏；图片失败要回退</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>开局/恢复</td><td>L575–602</td><td><code>resetGame()</code> 拆成 <code>startNewRace()</code> 与 <code>resumeRace(snapshot)</code>；共用车手创建</td><td>Matter 刚体只能重建，不能序列化</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>主更新</td><td>L1024–1060</td><td>按 <code>SCREEN</code> 门控；PAUSE 时不更新计时/物理；恢复倒计时分支</td><td>toast 的 setTimeout 要暂停；FX 不能跨局残留</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>玩家手感</td><td>L816–842</td><td>转向平滑、油门锁定、漂移、油渍、尾流、空气免疫</td><td>改动集中在 <code>updateRacer</code> 的 RIDING 分支</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>AI</td><td>L843–868</td><td>弯道目标速度、障碍避让、性格化踹击、橡皮筋</td><td>AI 必须走同一套障碍与路面规则</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>碰撞</td><td>L947–995</td><td>车-障碍 AABB、跳台/油渍触发、冷却防连撞</td><td>撞卡车后不要每帧重复 knockOff</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>渲染</td><td>L1637–1651</td><td>障碍按 z 与车手统一排序绘制；油渍作为地面贴花先画</td><td>遮挡关系错会穿模；18 组开销很小</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>HUD</td><td>L1614–1627</td><td>名次变化、进度条、赛段、油门锁、漂移、危险警示、踹击高亮</td><td>沿用 <code>setDom</code> 缓存；不要每帧写 DOM</td><td><span class="tag p1">P1</span></td></tr>
+              <tr><td>结算</td><td>L1654–1663</td><td>按名次出标题/奖牌/时间/分数；写记录；清 run</td><td>必须修掉 <code>endGame(true)</code> 的硬编码胜利</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>提示</td><td>L1630–1634</td><td>用游戏内计时替代 <code>setTimeout</code>，暂停时冻结</td><td>否则暂停/结算会串提示</td><td><span class="tag p1">P1</span></td></tr>
+              <tr><td>输入</td><td>L680–693</td><td>按屏幕门控；油门锁定状态；漂移时禁用踹击</td><td>首页/暂停不能响应驾驶键</td><td><span class="tag p0">P0</span></td></tr>
+              <tr><td>存档</td><td>新增</td><td><code>loadSave / saveRun / clearRun / updateRecords</code>；<code>storage</code> 与 <code>visibilitychange</code> 监听</td><td>只存逻辑字段；异常必须有内存回退</td><td><span class="tag p0">P0</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>10.2　新增数据结构（形状）</h3>
+        <pre><code><span class="c">// 外层屏幕状态</span>
+SCREEN = { BOOT, HOME, BRIEF, RACE, PAUSE, RESULT, RECORDS, SETTINGS, CONFIRM }
+
+<span class="c">// 障碍：固定表，id 稳定，供存档引用</span>
+OBSTACLES = [
+  { id:<span class="s">"o01"</span>, type:<span class="s">"cone"</span>,  z:780,   lateral:0,    size:[90,28],  state:<span class="s">"idle"</span> },
+  { id:<span class="s">"o08"</span>, type:<span class="s">"truck"</span>, z:6450,  lateral:-150, size:[170,220], state:<span class="s">"idle"</span> },
+  <span class="c">// ... 18 组</span>
+]
+
+<span class="c">// 运行期状态（不进存档的部分）</span>
+UI = { screen, overlay, pause, toast, confirm, ... }
+RUN = { levelId, elapsedMs, player, rivals, obstacles, counters }</code></pre>
+        <p class="small">以上只是形状说明，不是实现代码；开发可按现有命名习惯调整。</p>
+
+        <h3>10.3　渲染顺序</h3>
+        <ol>
+          <li><b>背景/天空/远山</b>：现有 <code>renderTrack()</code> 前半段。</li>
+          <li><b>路面与地面贴花</b>：路面、路缘、中线、油渍、跳台底座、障碍阴影。</li>
+          <li><b>立体物件</b>：车手 + 锥桶/油桶/卡车/落石/跳台/氮气罐，按 z 从远到近统一排序绘制。</li>
+          <li><b>粒子/速度线</b>：现有 <code>renderParticles</code>、<code>renderSpeedLines</code>。</li>
+          <li><b>暗角 + HUD</b>：DOM HUD 永远在 Canvas 之上；覆盖层按 <code>SCREEN</code> 显隐。</li>
+        </ol>
+        <p class="small">如果把障碍单独画在车手之后，会出现“车手穿过卡车”的错觉；统一按 z 排序是最省事的解法。油渍不参与遮挡，先画。</p>
+
+        <h3>10.4　性能预算</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>项目</th><th>预算</th><th>做法</th></tr></thead>
+            <tbody>
+              <tr><td>主循环</td><td>16.7ms/帧（60fps）</td><td>保留现有 <code>dt</code> 上限 0.05s；障碍只增加 40 个左右的投影/绘制</td></tr>
+              <tr><td>首页</td><td>无 rAF 物理</td><td>启动时把一帧赛道画到离屏 canvas，作为静态背景；CSS 做轻微位移</td></tr>
+              <tr><td>HUD</td><td>10Hz</td><td>沿用 <code>setDom</code> 缓存；名次变化才触发动画</td></tr>
+              <tr><td>存档</td><td>2s 一次，3–5KB</td><td>只序列化逻辑字段；不在 <code>requestAnimationFrame</code> 内做 JSON.stringify</td></tr>
+              <tr><td>覆盖层</td><td>不阻塞绘制</td><td>隐藏时 <code>display:none</code> 且 <code>pointer-events:none</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>10.5　明确不做</h3>
+        <ul class="cross">
+          <li>不引入 WebGL / three.js / 任何构建工具；保持单文件。</li>
+          <li>不改 <code>matter.min.js</code>，不改 <code>player-tricycle.png</code> 文件名。</li>
+          <li>不新增图片、字体、音频文件；不请求网络。</li>
+          <li>不做账号、云存档、在线排行榜、幽灵车。</li>
+          <li>不做第二关的完整内容；只留锁定卡与数据结构。</li>
+          <li>不改路宽/加窄桥；不在本期做可击飞投射物。</li>
+          <li>不拦截浏览器/Android 返回键，避免 history 陷阱；所有页面提供页内返回按钮。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 11 ==================== -->
+      <section id="s11">
+        <div class="sec-num">Section 11</div>
+        <h2>验收标准</h2>
+        <p class="lede">验收分五组：流程、操控、障碍、存档、兼容/性能。每条都能被测试复现；手感类用“脚本化试玩”而不是主观描述。</p>
+
+        <h3>11.1　流程与界面</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>ID</th><th>前置</th><th>步骤</th><th>期望</th></tr></thead>
+            <tbody>
+              <tr><td>F-01</td><td>清空 <code>racing.save.v1</code></td><td>打开页面</td><td>先看到 BOOT，再进首页；不自动倒计时、不自动创建车手</td></tr>
+              <tr><td>F-02</td><td>首次启动</td><td>观察首页</td><td>四个入口可见；「继续游戏」禁用并显示「暂无进行中的比赛」；最佳记录区不显示假数据</td></tr>
+              <tr><td>F-03</td><td>首页</td><td>新游戏 → 开始比赛</td><td>进入简报卡；点开始后 3-2-1 倒计时；倒计时内驾驶输入不生效（完美起步除外）</td></tr>
+              <tr><td>F-04</td><td>有未完成快照</td><td>新游戏 → 取消覆盖</td><td>回到首页；旧快照仍在，继续按钮仍可用</td></tr>
+              <tr><td>F-05</td><td>有未完成快照</td><td>继续游戏</td><td>恢复到保存位置；名次/用时/剩余百分比与快照一致；出现 1.5s 恢复倒计时</td></tr>
+              <tr><td>F-06</td><td>比赛中</td><td>按 Esc / 暂停键</td><td>物理与计时停止；显示暂停面板与「已自动保存」；等待 5s 后继续，用时没有增加</td></tr>
+              <tr><td>F-07</td><td>比赛中</td><td>切到后台 30s 再回来</td><td>自动暂停并保存；回来显示暂停面板，不直接继续</td></tr>
+              <tr><td>F-08</td><td>比赛中</td><td>刷新页面</td><td>首页「继续游戏」显示剩余进度；点击可恢复到刷新前 2s 内</td></tr>
+              <tr><td>F-09</td><td>完成一局</td><td>查看结算</td><td>标题由名次决定：1 冠军 / 2 亚军 / 3 季军 / 4 未晋级；第 4 名不得显示「你赢了」</td></tr>
+              <tr><td>F-10</td><td>完成一局</td><td>回首页</td><td>「继续游戏」禁用；最佳记录更新；记录页出现这一局</td></tr>
+              <tr><td>F-11</td><td>记录页</td><td>查看第 2/3 关</td><td>显示锁定卡「未开放」，不可点击；不出现空白页</td></tr>
+              <tr><td>F-12</td><td>设置页</td><td>动态强度改为「关」→ 刷新</td><td>设置保留；比赛中无震屏/红闪/慢镜/速度线</td></tr>
+              <tr><td>F-13</td><td>设置页</td><td>重置全部存档 → 取消</td><td>数据不变；返回设置页</td></tr>
+              <tr><td>F-14</td><td>设置页</td><td>重置全部存档 → 确认</td><td>清空记录/快照/设置；回首页；继续禁用；记录页空状态</td></tr>
+              <tr><td>F-15</td><td>首次安装</td><td>跑第一局</td><td>只出现 3 次操作提示（起步/第一弯/第一次接近对手）；第二次进入不再出现</td></tr>
+              <tr><td>F-16</td><td>设置页</td><td>操作提示 → 重看 → 新游戏</td><td>三次提示重新出现</td></tr>
+              <tr><td>F-17</td><td>首页</td><td>点击各按钮</td><td>都有按下态；不可用按钮无 hover/点击反馈；无控制台报错</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>11.2　操控与名次</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>ID</th><th>操作</th><th>期望</th><th>失败判定</th></tr></thead>
+            <tbody>
+              <tr><td>H-01</td><td>摇杆上推 0.22s 后松手</td><td>油门保持 100%，HUD 显示锁定；车辆继续加速</td><td>松手就掉速 = 锁定未生效</td></tr>
+              <tr><td>H-02</td><td>锁定状态按刹车</td><td>解除锁定并减速；松开刹车后需要重新上推</td><td>刹车后仍自动加速</td></tr>
+              <tr><td>H-03</td><td>速度 250 时按住刹车 + 左转</td><td>进入漂移：横向更灵、减速更缓、车尾冒烟、HUD 显示 DRIFT</td><td>与普通刹车无区别</td></tr>
+              <tr><td>H-04</td><td>漂移持续 0.5s 后松开</td><td>出弯 +22 速度 0.5s；未撞墙/未压沙</td><td>漂移无奖励，或撞墙后仍有奖励</td></tr>
+              <tr><td>H-05</td><td>并排贴近对手按左/右踹</td><td>前摇 0.12s 后命中；对手摔飞；自己 +62 速度；分数 +120</td><td>隔很远也能踹中，或无加速</td></tr>
+              <tr><td>H-06</td><td>范围内没有对手时踹</td><td>踹空：速度 −4%，0.3s 内按钮变灰，不能连点</td><td>可以无代价刷踹</td></tr>
+              <tr><td>H-07</td><td>跟在对手正后方 0.8s</td><td>尾流触发：加速度/极速提升，HUD 有风线；横向偏离后断开</td><td>无提示、或永远不断开</td></tr>
+              <tr><td>H-08</td><td>高速压沙/撞墙</td><td>明显掉速 + 扬尘 + 震屏；撞墙后不会卡死</td><td>贴墙无代价，或卡在边界</td></tr>
+              <tr><td>H-09</td><td>GO 前 0.4s 内给油</td><td>完美起步：初速 135 + 0.6s 小加速 + 文字提示</td><td>倒计时期间任何输入都无效</td></tr>
+              <tr><td>H-10</td><td>按 6.10 节五种脚本各跑 2 次</td><td>干净跑第 1、稳健跑 2–3、乱撞跑第 4、不操作第 4；干净与乱撞差距 ≥2 名</td><td>五种跑法名次随机或差距 &lt;2 名 = 参数未调好</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>11.3　障碍与奖励</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>ID</th><th>场景</th><th>期望</th></tr></thead>
+            <tbody>
+              <tr><td>O-01</td><td>撞锥桶</td><td>速度 ×0.94、锥桶飞出、轻微震屏；不摔车；时间损失约 0.4s</td></tr>
+              <tr><td>O-02</td><td>撞油桶</td><td>速度 ×0.55、0.35s 硬直、桶飞出；不摔车</td></tr>
+              <tr><td>O-03</td><td>高速撞卡车</td><td>摔车 2.8s、慢镜/震屏/红闪；恢复后回到 RIDING；不会连续触发</td></tr>
+              <tr><td>O-04</td><td>低速撞卡车</td><td>速度 ×0.15 + 0.8s 硬直；不摔车；可以倒车脱离</td></tr>
+              <tr><td>O-05</td><td>压油渍</td><td>1.2s 内转向明显变钝、车身摆动；不直接掉速；离开后恢复</td></tr>
+              <tr><td>O-06</td><td>速度 ≥220 过跳台</td><td>腾空 0.55s、免疫地面障碍、落地 +8% 速度；HUD 有反馈</td></tr>
+              <tr><td>O-07</td><td>速度 &lt;220 过跳台</td><td>踉跄 0.6s、速度 ×0.6；不摔车</td></tr>
+              <tr><td>O-08</td><td>撞落石</td><td>与卡车同级的重惩罚；3 块石头独立判定，不重复扣</td></tr>
+              <tr><td>O-09</td><td>拾取氮气罐</td><td>罐子消失、+62 速度 1.0s、HUD 槽变化；同一局不复活</td></tr>
+              <tr><td>O-10</td><td>检查 18 组障碍</td><td>任意 z 至少 45% 路宽可通行；重障碍间隔 ≥1,500；终点前 600 无障</td></tr>
+              <tr><td>O-11</td><td>刷新后继续</td><td>已撞飞/已拾取的障碍保持 gone；未触发的保持原位</td></tr>
+              <tr><td>O-12</td><td>AI 通过障碍区</td><td>AI 会变线/刹车/撞上；不得穿模或无视障碍</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>11.4　存档与记录</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>ID</th><th>场景</th><th>期望</th></tr></thead>
+            <tbody>
+              <tr><td>S-01</td><td>比赛中等待 5s</td><td><code>racing.save.v1</code> 至少写入 2 次；JSON 可解析；字段符合 8.2</td></tr>
+              <tr><td>S-02</td><td>刷新后继续</td><td>位置误差 ≤2s 行驶距离；速度/名次/计时恢复；相机不跳变</td></tr>
+              <tr><td>S-03</td><td>手动把存档改成非法 JSON</td><td>不白屏；提示存档损坏；仍能新游戏；记录尽量保留</td></tr>
+              <tr><td>S-04</td><td>禁用 localStorage（隐私模式）</td><td>游戏可玩；首页提示「无法保存进度」；本次会话内继续可用</td></tr>
+              <tr><td>S-05</td><td>把 <code>v</code> 改为 99</td><td>丢弃 run；不崩溃；提示版本更新</td></tr>
+              <tr><td>S-06</td><td>完成 5 局</td><td>records 的 bestRank/bestTime/bestScore 正确；lastRuns 只保留 5 条且最新在前</td></tr>
+              <tr><td>S-07</td><td>完成一局后刷新</td><td>记录仍在；继续禁用；最佳记录显示正确</td></tr>
+              <tr><td>S-08</td><td>DNF（3 个 AI 先完赛）</td><td>名次 4、无最佳用时更新、lastRuns 记录 timeMs=null；不显示「你赢了」</td></tr>
+              <tr><td>S-09</td><td>分数公式</td><td>按 8.6 手算一局，结果一致；分数 clamp 在 0–9999</td></tr>
+              <tr><td>S-10</td><td>两个标签页同时打开</td><td>后写入者生效；另一个标签页收到 storage 事件后记录刷新；不出现两套 run 合并</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>11.5　兼容、性能、离线</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>ID</th><th>场景</th><th>期望</th></tr></thead>
+            <tbody>
+              <tr><td>P-01</td><td>390×844 竖屏</td><td>首页按钮不溢出；摇杆/刹车/踹击不重叠；HUD 不被刘海遮挡</td></tr>
+              <tr><td>P-02</td><td>844×390 横屏</td><td>HUD 左右分栏；首页主按钮可见；底部安全区正确</td></tr>
+              <tr><td>P-03</td><td>1280×720 / 1920×1080</td><td>首页居中；赛道背景不变形；结算不超出视口</td></tr>
+              <tr><td>P-04</td><td>中端手机连续 3 局</td><td>帧率不低于改造前基线；无明显卡顿；内存不持续增长</td></tr>
+              <tr><td>P-05</td><td>断网打开</td><td>无任何网络请求；游戏完整可玩</td></tr>
+              <tr><td>P-06</td><td>文件数量</td><td>仍为 <code>racing-demo.html</code> + <code>matter.min.js</code> + <code>player-tricycle.png</code></td></tr>
+              <tr><td>P-07</td><td>删除/重命名贴图</td><td>仍可运行，玩家回退为色块；首页/记录不受影响</td></tr>
+              <tr><td>P-08</td><td><code>file://</code> 直开</td><td>游戏可玩；若 localStorage 受限，按 S-04 回退并提示</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>11.6　回归清单</h3>
+        <ul class="check">
+          <li>倒计时 3-2-1-GO 正常；GO 后 input 生效；完美起步只在窗口内触发。</li>
+          <li>KNOCKED → GROUNDED → GETUP → REBOARD 全流程可观察；连续被撞不叠加计时器。</li>
+          <li>贴墙、倒车撞墙、被踹出边界、卡在对手与墙之间：不得穿模/永久卡死。</li>
+          <li>撞车分级（轻擦/追尾/高速迎撞）仍工作；踹击冷却与 AI 还手仍工作。</li>
+          <li>暂停/结算/首页切换后，不会残留震屏、慢镜、顿帧、toast。</li>
+          <li>结算「再来一次」能开新局；「返回首页」后记录与继续状态正确。</li>
+          <li>控制台无报错；图片加载失败有回退；<code>matter.min.js</code> 未被修改。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 12 ==================== -->
+      <section id="s12">
+        <div class="sec-num">Section 12</div>
+        <h2>交付分期与风险</h2>
+
+        <h3>12.1　三期交付</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>阶段</th><th>范围</th><th>退出条件</th><th>不包含</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><b>M1 流程骨架</b><br><span class="tag p0">P0</span></td>
+                <td>BOOT/HOME/BRIEF/RACE/PAUSE/RESULT；按名次结算；localStorage 快照与继续；记录页基础；设置（动态强度/提示/重置）。</td>
+                <td>F-01～F-14、S-01～S-09 全过；刷新可恢复；第 4 名不再显示「你赢了」。</td>
+                <td>漂移、尾流、障碍、AI 弯道、分数拆解。</td>
+              </tr>
+              <tr>
+                <td><b>M2 手感与障碍</b><br><span class="tag p0">P0</span></td>
+                <td>转向平滑、油门锁定、刹车/漂移、尾流、AI 弯道与避障、18 组障碍、HUD 名次变化与危险警示。</td>
+                <td>H-01～H-10、O-01～O-12 全过；干净跑 vs 乱撞跑差距 ≥2 名；60fps 基线不退化。</td>
+                <td>可选投射物、路宽变化、第二关。</td>
+              </tr>
+              <tr>
+                <td><b>M3 打磨</b><br><span class="tag p1">P1</span></td>
+                <td>操作方式切换、最近 5 局、分数拆解、结算动画、教学重看、响应式与可访问性。</td>
+                <td>P-01～P-08 全过；5 名新玩家盲测能在 10s 内开跑，能说出「怎么跑更快」。</td>
+                <td>云存档、排行榜、幽灵车、音频。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="small"><b>M1 内部顺序</b>：① SCREEN + 覆盖层 + BOOT→HOME → ② 开局/恢复与按名次结算 → ③ localStorage 快照与继续 → ④ 记录页/设置页/暂停。先让“一局能完整开始和结束”，再让“一局能接上”。<br>
+        <b>M2 内部顺序</b>：① 转向平滑 + 油门锁定 → ② 刹车/漂移/尾流 → ③ AI 弯道与避障 → ④ 障碍碰撞与绘制 → ⑤ HUD 反馈。每步都能单独试玩，避免一次性改完手感无法定位问题。</p>
+
+        <h3>12.2　风险与应对</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>风险</th><th>为什么会出现</th><th>应对</th></tr></thead>
+            <tbody>
+              <tr><td><b>恢复后状态错乱</b></td><td>Matter 刚体、计时器、AI 冷却、障碍状态相互耦合。</td><td>只存逻辑字段；恢复后统一 <code>setPosition</code>、清速度、清 FX；先做“刷新恢复”单项测试。</td></tr>
+              <tr><td><b>难度调不准</b></td><td>AI 弯道系数、障碍惩罚、漂移奖励相互影响。</td><td>先锁定 6.10 的五种脚本，再调 AI 单独跑时间；每轮只改一类参数，留参数快照。</td></tr>
+              <tr><td><b>障碍不公平</b></td><td>重障碍靠近盲弯/终点，或安全线不足 45%。</td><td>固定表 + 每次改表跑 O-10 自动检查；真人试玩记录“这次是不是被阴了”。</td></tr>
+              <tr><td><b>首页/覆盖层掉帧</b></td><td>移动端 DOM 过多、模糊阴影、每帧写 HUD。</td><td>首页静态背景；HUD 10Hz；隐藏层 display:none；不用的动画停掉。</td></tr>
+              <tr><td><b>localStorage 不可用</b></td><td><code>file://</code>、隐私模式、配额满。</td><td>内存回退 + 一次性提示；不阻塞游戏；把“能否保存”做成状态，而不是异常。</td></tr>
+              <tr><td><b>范围膨胀</b></td><td>想加第二关、车辆、道具、音频。</td><td>以第 10.5 节“不做”清单为准；本期只验证一关的完整闭环。</td></tr>
+              <tr><td><b>一局变长后枯燥</b></td><td>13,800 单位、50 秒，若障碍节奏不好会重复。</td><td>三幕结构 + 18 组障碍 + 风险/奖励分线；试玩超过 65 秒就删段，不降速。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>12.3　待确认问题</h3>
+        <ol>
+          <li><b>油门锁定 vs 自动油门</b>：先按锁定做，找 5 名手机玩家试 10 分钟；若 3 人以上无法理解，切 Plan B（自动 96%）。</li>
+          <li><b>13,800 单位是否过长</b>：以“普通玩家第一次 55–65 秒”为准；超过就删第 20/25/30 段，不降速。</li>
+          <li><b>分数是否进 M1</b>：若 M1 工期紧，先只做名次+用时，分数放 M3；但记录页要预留字段。</li>
+          <li><b>记录页是否显示“辅助模式”标记</b>：若最终提供自动油门/按键转向，建议在 lastRuns 里加 <code>assist</code> 字段，避免记录不可比。</li>
+          <li><b>是否需要“卡住保护”</b>：连续 3 秒速度 &lt;5 且未摔车 → 提示长按刹车复位到赛道中心；测试若未复现卡死，可不做。</li>
+        </ol>
+
+        <h3>12.4　交接清单</h3>
+        <div class="grid3">
+          <div class="stat"><div class="v">DEV</div><div class="l">开发</div><ul class="small" style="margin:8px 0 0;padding-left:18px"><li>从 v2 64bdd7a 拉分支</li><li>先做 M1 流程，不做障碍</li><li>所有数值进 CONFIG</li><li>不新增文件/依赖</li></ul></div>
+          <div class="stat"><div class="v">REV</div><div class="l">代码审查</div><ul class="small" style="margin:8px 0 0;padding-left:18px"><li>单文件、零依赖未破坏</li><li>matter/贴图未动</li><li>存档字段无刚体引用</li><li>屏幕状态机无死锁</li></ul></div>
+          <div class="stat"><div class="v">QA</div><div class="l">测试</div><ul class="small" style="margin:8px 0 0;padding-left:18px"><li>按 11.1–11.5 全跑</li><li>5 种脚本各 2 次</li><li>三档分辨率 + 竖横屏</li><li>记录帧率基线</li></ul></div>
+        </div>
+      </section>
+
+      <!-- ==================== 13 ==================== -->
+      <section id="s13">
+        <div class="sec-num">Section 13</div>
+        <h2>来源与说明</h2>
+        <p class="lede">市场结论以公开资料与产品观察为主；项目判断以 v2 源码为准。市场数据（规模、增长率）没有用于本方案，避免拿不可比的口径做设计依据。</p>
+        <ol class="small">
+          <li>Beach Buggy Racing 2 试玩与设置说明（车辆自动前进、无油门键、三种转向、设置入口）— <a href="https://appsach.com/beach-buggy-racing-2/">appsach.com</a></li>
+          <li>Beach Buggy Racing 2 操作说明（刹车 + 转向触发 powerslide）— <a href="https://indienova.com/game/beach-buggy-racing-2">indienova</a></li>
+          <li>Asphalt 9 评测（TouchDrive 自动转向/加速/刹车，玩家控制路线、氮气、漂移）— <a href="https://www.gadgets360.com/apps/reviews/asphalt-9-review-apk-android-iphone-download-size-release-date-1889701/amp">Gadgets 360</a></li>
+          <li>Horizon Chase Turbo 评测（加速/刹车/氮气三输入，弯道必须刹车）— <a href="https://sourcegaming.info/2018/11/28/horizon-chase-turbo-switch-review/">Source Gaming</a></li>
+          <li>Hill Climb Racing 官方帮助（云存档与进度恢复）— <a href="https://fingersoft.helpshift.com/hc/en/5-hcr/faq/40-i-want-to-restore-my-progress/">Fingersoft Help Center</a></li>
+          <li>Road Rash 玩法与车行/奖金（HandWiki）— <a href="https://handwiki.org/wiki/Software:Road_Rash_(video_game)">HandWiki</a></li>
+          <li>Road Rash PS 版攻略（每场前 3 名才能晋级）— <a href="https://gamefaqs.gamespot.com/ps/915871-road-rash/faqs/20640">GameFAQs</a></li>
+          <li>Trackmania 地图页文档（奖牌时间、个人最佳）— <a href="https://doc.trackmania.com/web/tm-com/map-page/">Trackmania Documentation</a></li>
+          <li>Mario Kart Tour 控制设置（手动漂移、智能转向、自动道具等辅助）— <a href="https://pocketgamer.co.uk/mario-kart-tour/mario-kart-tour-cheats-tips-custom-control-setting/">Pocket Gamer</a></li>
+          <li>团队既有调研：<code>/home/trae/racing-shared/report/market-research-racing-games.html</code>（速度感、弯道、撞击成本、视觉风格、P0/P1 排序）</li>
+        </ol>
+        <div class="callout">
+          <div class="ct">文档边界</div>
+          <p>本文是产品设计，不是实现代码。所有参数是“建议初值”，最终以开发实现后的真人试玩与测试数据为准；任何与 v2 源码行号相关的描述，以 <code>64bdd7a</code> 版本为准。</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<footer class="doc">
+  <div class="wrap">
+    <b>Racing · 产品设计方案 v1.0</b>　·　首页流程 / 单关卡 / 操控与名次 / 障碍 / 存档记录　·　2026-12-30　·　产品经理<br>
+    基线 v2 <code>64bdd7a</code>　·　单文件 · 零依赖 · 离线可运行　·　本文不含实现代码
+  </div>
+</footer>
+
+<script>
+  // 目录高亮：只读当前滚动位置，不依赖任何外部库
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+    var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+    function onScroll() {
+      var y = window.scrollY + 120;
+      var idx = 0;
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i] && sections[i].offsetTop <= y) idx = i;
+      }
+      links.forEach(function (a, i) { a.classList.toggle('on', i === idx); });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  })();
+</script>
+
+</body>
+</html>
