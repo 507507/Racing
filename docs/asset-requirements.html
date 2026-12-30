@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Racing · 素材需求清单（缺口分析）</title>
+<style>
+  :root {
+    --ink: #1b1622; --ink-soft: #4a4258; --paper: #fdf7ea; --paper-2: #f6ecd8;
+    --line: #d8c9ab; --gold: #e8a92c; --red: #d94b39; --cyan: #2f9fb5;
+    --p0: #d94b39; --p1: #e8a92c; --p2: #7b8a99;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; padding: 0 0 72px; background: var(--paper); color: var(--ink);
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', system-ui, sans-serif;
+    font-size: 15px; line-height: 1.65;
+    background-image: radial-gradient(rgba(27,22,34,.055) 1px, transparent 1px);
+    background-size: 6px 6px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 26px; }
+
+  /* 顶栏 */
+  header.hero {
+    background: var(--ink); color: var(--paper); padding: 38px 0 30px;
+    border-bottom: 6px solid var(--gold); position: relative; overflow: hidden;
+  }
+  header.hero::after {
+    content: ""; position: absolute; inset: auto -10% -60% -10%; height: 220px;
+    background: repeating-linear-gradient(90deg, rgba(255,210,74,.16) 0 26px, transparent 26px 52px);
+    transform: rotate(-4deg);
+  }
+  .tag {
+    display: inline-block; font-size: 11px; letter-spacing: 3px; font-weight: 800;
+    background: var(--red); color: #fff; padding: 4px 12px; transform: skewX(-12deg);
+    margin-bottom: 14px;
+  }
+  header.hero h1 { margin: 0 0 8px; font-size: 38px; line-height: 1.2; letter-spacing: 1px; font-weight: 900; }
+  header.hero h1 em { color: var(--gold); font-style: normal; }
+  header.hero p { margin: 0; color: #cbc2d2; font-size: 14px; max-width: 780px; }
+  .meta { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 12px; color: #a79db4; }
+  .meta b { color: var(--paper); font-weight: 700; }
+
+  /* 摘要 */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: -26px 0 34px; position: relative; z-index: 2; }
+  .stat {
+    background: var(--paper); border: 3px solid var(--ink); padding: 14px 16px 12px;
+    box-shadow: 5px 5px 0 var(--ink); transform: rotate(-.5deg);
+  }
+  .stat:nth-child(even) { transform: rotate(.6deg); }
+  .stat .n { font-size: 34px; font-weight: 900; line-height: 1; font-style: italic; }
+  .stat .n small { font-size: 14px; font-style: normal; font-weight: 700; opacity: .6; }
+  .stat .k { font-size: 12px; letter-spacing: 1px; color: var(--ink-soft); margin-top: 6px; }
+
+  h2 {
+    font-size: 22px; margin: 44px 0 6px; padding-bottom: 8px; border-bottom: 3px solid var(--ink);
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  h2 span.no {
+    font-size: 12px; background: var(--ink); color: var(--paper); padding: 2px 8px;
+    transform: skewX(-10deg); letter-spacing: 1px; font-weight: 800;
+  }
+  h3 { font-size: 16px; margin: 26px 0 8px; color: var(--ink); }
+  h3::before { content: "▚ "; color: var(--red); }
+  p.lead { color: var(--ink-soft); margin: 6px 0 16px; font-size: 14px; }
+  code {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12.5px;
+    background: #efe3c9; border: 1px solid #ddcfae; padding: 0 4px; border-radius: 2px;
+    color: #6d3b1e; word-break: break-all;
+  }
+  a { color: #a4402f; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+
+  /* 表格 */
+  .tblwrap { overflow-x: auto; border: 3px solid var(--ink); background: #fffdf7; margin: 12px 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 940px; }
+  thead th {
+    background: var(--ink); color: var(--paper); text-align: left; font-size: 11.5px;
+    letter-spacing: .6px; padding: 9px 10px; white-space: nowrap; font-weight: 800;
+    position: sticky; top: 0; z-index: 1;
+  }
+  tbody td { padding: 9px 10px; border-bottom: 1px dashed var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) { background: rgba(246,236,216,.5); }
+  tbody tr:hover { background: rgba(255,210,74,.16); }
+  td.id { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; }
+  td.name { font-weight: 700; }
+  td.name .file { display: block; font-weight: 400; font-size: 11px; color: #8a7d6a; font-family: ui-monospace, Menlo, monospace; margin-top: 2px; }
+  td.dim { white-space: nowrap; font-size: 12px; }
+
+  .p {
+    display: inline-block; min-width: 30px; text-align: center; font-size: 11px; font-weight: 900;
+    color: #fff; padding: 1px 7px; letter-spacing: .5px;
+  }
+  .p0 { background: var(--p0); }
+  .p1 { background: var(--p1); color: #3a2a05; }
+  .p2 { background: var(--p2); }
+
+  .note {
+    border-left: 5px solid var(--gold); background: #fff8e4; padding: 12px 16px;
+    font-size: 13.5px; margin: 14px 0; color: #4a3a12;
+  }
+  .note b { color: #8a5a00; }
+  .note.warn { border-color: var(--red); background: #fdeceb; color: #6b2a20; }
+  .note.warn b { color: var(--red); }
+
+  ul.clean { margin: 8px 0 0; padding-left: 20px; }
+  ul.clean li { margin: 5px 0; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--ink-soft); margin: 6px 0 0; align-items: center; }
+  .legend i { font-style: normal; }
+
+  footer {
+    margin-top: 46px; padding-top: 16px; border-top: 3px solid var(--ink);
+    font-size: 12px; color: #7a6f60;
+  }
+  @media (max-width: 780px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    header.hero h1 { font-size: 27px; }
+    .wrap { padding: 0 15px; }
+  }
+  @media print {
+    body { background: #fff; }
+    thead th { position: static; }
+    .stats { margin-top: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">ASSET AUDIT · 不产出图片</span>
+    <h1>Racing<em>素材需求清单</em></h1>
+    <p>针对下一版「加载后首页 → 单关卡 → 障碍物与更强操控」的功能规划，逐项拆解游戏当前由代码绘制的画面元素，给出可直接交给美术制作的图片清单。</p>
+    <div class="meta">
+      <span>代码基线 <b>racing-shared/gameplay/racing-demo.html（59 KB / 1689 行）</b></span>
+      <span>仓库文件 <b>4 个，无图片资源目录</b></span>
+      <span>日期 <b>2026-12-30</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="stats">
+    <div class="stat"><div class="n">6</div><div class="k">现有素材（含玩家车，仅 1 张被代码引用）</div></div>
+    <div class="stat"><div class="n">77</div><div class="k">缺口图片条目（按五类拆分）</div></div>
+    <div class="stat"><div class="n">24 <small>项</small></div><div class="k">P0 首批：不做就撑不起首页与障碍玩法</div></div>
+    <div class="stat"><div class="n">4 <small>套</small></div><div class="k">需新建的美术接入点：首页 / 关卡 / 障碍 / 图标</div></div>
+  </div>
+
+  <h2><span class="no">01</span>现状核对：代码到底在用哪些图</h2>
+  <p class="lead">整个游戏只有一条图片加载路径：<code>loadImage('player-tricycle.png')</code>（第 363 行），失败时静默回退为色块。其余画面——天空、落日、远山、沙地、柏油路面、红白路肩、黑白格、仙人掌、岩石、电线杆、路牌、灌木、门架、车手、拳脚、粒子、速度线、暗角、HUD、按钮、摇杆——全部由 Canvas 2D 或 CSS 现场绘制。</p>
+
+  <div class="tblwrap">
+    <table>
+      <thead>
+        <tr><th>现有素材</th><th>登记用途</th><th>代码中的实际状态</th><th>复用建议</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="name">player-tricycle.png<span class="file">根目录 · 1312×1199 · 1.05 MB</span></td>
+          <td>玩家三轮车（后视）</td>
+          <td>已接入。被 <code>measureSprite()</code> 量包围盒、<code>makeOutlined()</code> 自动描墨边，<code>renderRacer()</code> 贴图绘制。</td>
+          <td>直接可用。三个待改点：体积偏大（单图 1 MB）、只有后视一帧、换向仅靠 <code>rotate</code> 会破形。</td>
+        </tr>
+        <tr>
+          <td class="name">char-bowlcut-racer<span class="file">assets/ · 人物立绘</span></td>
+          <td>对手/角色立绘</td>
+          <td><b>未被引用</b>。代码里没有任何立绘位。</td>
+          <td>给首页「继续/闯关记录」的对手卡片、赛前对手预告用；AI 仍由色块车代替。</td>
+        </tr>
+        <tr>
+          <td class="name">char-bald-brawler<span class="file">assets/ · 人物立绘</span></td>
+          <td>对手/角色立绘</td>
+          <td><b>未被引用</b>。</td>
+          <td>同上，建议与 AI 三色（蓝/绿/粉）绑定固定对手形象。</td>
+        </tr>
+        <tr>
+          <td class="name">char-leather-lady<span class="file">assets/ · 人物立绘</span></td>
+          <td>对手/角色立绘</td>
+          <td><b>未被引用</b>。</td>
+          <td>同上；也可用于「被踹飞」结算特写。</td>
+        </tr>
+        <tr>
+          <td class="name">loading-tavern-party<span class="file">assets/ · 加载壁纸</span></td>
+          <td>加载页背景</td>
+          <td><b>未被引用</b>。目前没有加载页，进页面直接进倒计时。</td>
+          <td>新建加载页时作为横屏主视觉；需确认竖屏裁切方案（见 D01）。</td>
+        </tr>
+        <tr>
+          <td class="name">progress-bar-tricycle<span class="file">assets/ · 进度条</span></td>
+          <td>加载进度条</td>
+          <td><b>未被引用</b>。</td>
+          <td>需确认是整条还是「底槽 + 填充」两件；若整条，进度需遮罩裁切，建议拆图。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="legend"><i>校验说明：本工作副本中仅根目录存在 <code>player-tricycle.png</code>，未见 <code>assets/</code> 目录及其清单文件；上表 5 张按任务方登记信息记为「已具备」，实际接入时需确认文件名与尺寸。</i></p>
+
+  <h2><span class="no">02</span>全局出图规范（先定规格再画，省一轮返工）</h2>
+  <ul class="clean">
+    <li><b>画风锁定</b>：90 年代印刷插画／丝网印。平涂色块 + 硬边阴影 + 少量网点，禁用渐变写实光影。色板沿用代码 <code>PAL</code>（第 155–173 行）：墨 <code>#1b1622</code>、落日黄 <code>#ffd24a</code>、砖红 <code>#d94b39</code>、纸白 <code>#fdf7ea</code>、青 <code>#4de1ff</code>。</li>
+    <li><b>不要自带粗墨边</b>：<code>makeOutlined()</code>（第 326 行）会自动把贴图膨胀成 8 方向黑色描边，半径约图宽 1.1%。素材自带墨边会变成双描边、糊成一团。要自带描边就必须同时改代码关掉自动描边。</li>
+    <li><b>脚底对齐、留白可控</b>：<code>measureSprite()</code>（第 296 行）以「alpha &gt; 24 的最下沿」作为踩地点。导出时主体贴底、左右居中，四周留 2%~4% 透明边，<b>不要</b>把投影/地面阴影画进图里，否则会被当成脚底，车会浮空。</li>
+    <li><b>尺寸按 @2x 出</b>：游戏内按 CSS 像素绘制，再乘设备像素比（上限 2）。表内尺寸均为导出像素。注意玩家车贴图会被缩到最大 640 px 宽再描边，细节画得太细会糊。</li>
+    <li><b>格式</b>：需透明的走 PNG-24；大面积不透明背景走 WebP 或高质量 JPG。iOS 14+ 已支持 WebP alpha，若需更保守则全部 PNG-24。</li>
+    <li><b>体积预算</b>：现有 1 张 1 MB。建议首屏（加载页 + 首页）关键图合计 ≤ 2.5 MB，单张背景 ≤ 300 KB，单件道具 ≤ 40 KB，图标 ≤ 8 KB。</li>
+    <li><b>双朝向</b>：样式表里已有 <code>@media (orientation: portrait)</code>（第 98 行）两套 HUD 布局，所以背景与首页必须同时提供 16:9 与 9:16 两个版本，或提供可安全裁切的中心构图。</li>
+    <li><b>九宫格</b>：面板、按钮、卡片框建议留 32~48 px 恒定边角，避免拉伸出戏。文件命名用小写连字符，与现有 <code>player-tricycle.png</code> 保持一致。</li>
+  </ul>
+
+  <h2><span class="no">03</span>缺口清单</h2>
+  <p class="lead">五类共 77 项。优先级口径：<span class="p p0">P0</span> 首页跑通或障碍玩法成立的必要图，缺了功能不完整；<span class="p p1">P1</span> 决定观感与可读性的主力图；<span class="p p2">P2</span> 打磨与氛围增强，可先用代码绘制顶上。</p>
+
+  <h3>A. 场景与背景（17 项）</h3>
+  <div class="tblwrap">
+    <table>
+      <thead>
+        <tr><th>编号</th><th>素材名</th><th>用途</th><th>建议尺寸</th><th>格式 / 透明</th><th>优先级</th><th>当前实现 → 替换方式</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="id">A01</td><td class="name">sky-backdrop<span class="file">sky-backdrop.webp</span></td><td>天空 + 落日的整屏远景</td><td class="dim">1920×1080</td><td>WebP/JPG，不透明</td><td><span class="p p1">P1</span></td><td>4 段硬边色阶 + 径向渐变落日（第 1213–1242 行）。可整图替换，但建议只画天空与落日光晕，地平线以下留空。</td></tr>
+        <tr><td class="id">A02</td><td class="name">ridge-far<span class="file">ridge-far.png</span></td><td>远山剪影（最远层，视差最慢）</td><td class="dim">2048×512</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>drawRidge()</code>（第 1300 行）正弦波剪影。改贴图后需按 <code>camZ*0.15</code> 横向平铺滚动。</td></tr>
+        <tr><td class="id">A03</td><td class="name">ridge-near<span class="file">ridge-near.png</span></td><td>近山剪影（第二层，视差更快）</td><td class="dim">2048×512</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td>同上，<code>camZ*0.3</code> 层。两层要能左右无缝首尾衔接。</td></tr>
+        <tr><td class="id">A04</td><td class="name">ground-sand<span class="file">ground-sand.webp</span></td><td>路两侧沙漠地表（可平铺纹理）</td><td class="dim">1024×1024</td><td>WebP/JPG 不透明，无缝</td><td><span class="p p1">P1</span></td><td>两段平涂色块（第 1248–1251 行）。建议先做「低对比纹理叠加」盖在现有色块上，避免破坏透视。</td></tr>
+        <tr><td class="id">A05</td><td class="name">road-asphalt<span class="file">road-asphalt.webp</span></td><td>柏油路面纹理（纵向平铺）</td><td class="dim">512×512</td><td>WebP/JPG 不透明，无缝</td><td><span class="p p1">P1</span></td><td><code>renderRoad()</code> 用 <code>quad()</code> 平涂 <code>#35323e</code>（第 1148–1151 行），修补痕也是程序化色块。改为 <code>createPattern</code> 填充或按段裁剪贴图。</td></tr>
+        <tr><td class="id">A06</td><td class="name">road-curb<span class="file">road-curb.png</span></td><td>红白路肩条纹（横向平铺）</td><td class="dim">256×128</td><td>PNG 透明，左右可拼</td><td><span class="p p1">P1</span></td><td>按 <code>z/85</code> 奇偶交替填红/米色（第 1141–1146 行）。改成一块「红+白」双格瓦片最省事。</td></tr>
+        <tr><td class="id">A07</td><td class="name">road-line<span class="file">road-line.png</span></td><td>中央黄色虚线</td><td class="dim">256×64</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>roadQuad()</code> 每 120 单位画一段 60 长虚线（第 1163–1166 行）。可并入 A05 路面纹理一起画。</td></tr>
+        <tr><td class="id">A08</td><td class="name">start-grid<span class="file">start-grid.png</span></td><td>起点/终点黑白格地贴</td><td class="dim">512×256</td><td>PNG 不透明，横向无缝</td><td><span class="p p1">P1</span></td><td><code>drawCheckeredLine()</code>（第 1107 行）用 20 个透视四边形拼格子。贴图方案需按段贴合并跟随弯道。</td></tr>
+        <tr><td class="id">A09</td><td class="name">finish-gate<span class="file">finish-gate.png</span></td><td>终点拱门 / FINISH 横幅</td><td class="dim">1024×512</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>当前没有终点门（只有地面黑白格）。新增：过线那一刻的强目标感。</td></tr>
+        <tr><td class="id">A10</td><td class="name">gantry<span class="file">gantry.png</span></td><td>横跨路面的头顶钢架</td><td class="dim">1024×512</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>drawGantry()</code>（第 1319 行）线框 + 红招牌。替换后注意底部支脚要落在透视地面上。</td></tr>
+        <tr><td class="id">A11</td><td class="name">prop-cactus<span class="file">prop-cactus.png</span></td><td>路边仙人掌</td><td class="dim">256×512</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>drawCactus()</code>（第 1353 行）矩形拼装。</td></tr>
+        <tr><td class="id">A12</td><td class="name">prop-rock<span class="file">prop-rock.png</span></td><td>路边岩石</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>drawRock()</code>（第 1375 行）椭圆。</td></tr>
+        <tr><td class="id">A13</td><td class="name">prop-pole<span class="file">prop-pole.png</span></td><td>路边电线杆 + 电缆</td><td class="dim">256×512</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>drawPowerPole()</code>（第 1390 行）线段。</td></tr>
+        <tr><td class="id">A14</td><td class="name">prop-sign<span class="file">prop-sign.png</span></td><td>路边广告路牌</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>drawRoadSign()</code>（第 1411 行）红底白条。</td></tr>
+        <tr><td class="id">A15</td><td class="name">prop-bush<span class="file">prop-bush.png</span></td><td>路边灌木</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>drawBush()</code>（第 1428 行）三圆叠加。</td></tr>
+        <tr><td class="id">A16</td><td class="name">level1-bg<span class="file">level1-bg.webp</span></td><td>单关卡专属远景变体（如夜间/峡谷）</td><td class="dim">1920×1080</td><td>WebP，不透明</td><td><span class="p p2">P2</span></td><td>为后续多关卡留位；第一关可沿用 A01。</td></tr>
+        <tr><td class="id">A17</td><td class="name">level1-thumb<span class="file">level1-thumb.webp</span></td><td>关卡封面小图（首页关卡卡/闯关记录）</td><td class="dim">800×450</td><td>WebP，不透明</td><td><span class="p p0">P0</span></td><td>新增：首页没有关卡图就没有「闯关记录」的视觉主体。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>B. 车辆与角色（11 项，玩家车已有）</h3>
+  <div class="tblwrap">
+    <table>
+      <thead>
+        <tr><th>编号</th><th>素材名</th><th>用途</th><th>建议尺寸</th><th>格式 / 透明</th><th>优先级</th><th>当前实现 → 替换方式</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="id">B01</td><td class="name">player-lean-left<span class="file">player-lean-left.png</span></td><td>玩家车左倾帧（转向压弯）</td><td class="dim">1024×1024</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>现在靠 <code>ctx.rotate(-lean*0.22)</code> 硬转（第 1473–1475 行），车轮会穿地。双帧替换后按 <code>lean</code> 阈值切换。</td></tr>
+        <tr><td class="id">B02</td><td class="name">player-lean-right<span class="file">player-lean-right.png</span></td><td>玩家车右倾帧</td><td class="dim">1024×1024</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>同上，镜像即可，但注意车灯/涂装不要镜像反字。</td></tr>
+        <tr><td class="id">B03</td><td class="name">ai-vehicle-blue<span class="file">ai-vehicle-blue.png</span></td><td>对手载具 A（蓝，最快 AI）</td><td class="dim">1024×1024</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td><code>renderRacer()</code> 的色块分支：梯形车身 + 两条黑轮（第 1471–1492 行）。三台 AI 现在长得一样只差颜色。</td></tr>
+        <tr><td class="id">B04</td><td class="name">ai-vehicle-green<span class="file">ai-vehicle-green.png</span></td><td>对手载具 B（绿）</td><td class="dim">1024×1024</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>同上。建议三台车的轮廓差异要大到瞄一眼就能认。</td></tr>
+        <tr><td class="id">B05</td><td class="name">ai-vehicle-pink<span class="file">ai-vehicle-pink.png</span></td><td>对手载具 C（粉）</td><td class="dim">1024×1024</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>同上。</td></tr>
+        <tr><td class="id">B06</td><td class="name">rider-head<span class="file">rider-head.png</span></td><td>骑手头/头盔（叠在车上方）</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td>白色圆 + 墨边（第 1496–1503 行）。四种车共用一张即可。</td></tr>
+        <tr><td class="id">B07</td><td class="name">rider-crash<span class="file">rider-crash.png</span></td><td>摔飞/翻滚中的人（建议 3 帧横排）</td><td class="dim">512×512 ×3 帧</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>现在是一个白方块在转（第 1505–1516 行），摔车是核心爽点却最抽象。</td></tr>
+        <tr><td class="id">B08</td><td class="name">kick-leg<span class="file">kick-leg.png</span></td><td>踹击腿/靴子（前摇 + 命中 2 帧）</td><td class="dim">256×256 ×2 帧</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>一个红色矩形（第 1520–1529 行）。</td></tr>
+        <tr><td class="id">B09</td><td class="name">player-tag<span class="file">player-tag.png</span></td><td>「你」头顶标记/箭头</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>strokeText('你')</code>（第 1531–1539 行）。换成箭头更不依赖字体。</td></tr>
+        <tr><td class="id">B10</td><td class="name">hero-portrait<span class="file">hero-portrait.png</span></td><td>玩家主角立绘（首页/胜利画面）</td><td class="dim">800×1200</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>新增：目前全游戏没有玩家本人的形象，只有车。与新登记的 3 张对手立绘同规格。</td></tr>
+        <tr><td class="id">B11</td><td class="name">rival-intro-card<span class="file">rival-intro-card.png</span></td><td>对手登场卡底版（叠立绘 + 名字 + 速度条）</td><td class="dim">800×1200</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td>新增：赛前 1 秒的对手预告，把 3 张已登记立绘用起来。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>C. 障碍物（12 项，全部为新增系统）</h3>
+  <p class="lead">代码里目前没有任何障碍物：只有「赛道边界砂石减速」和「外侧硬墙」两种隐式地形惩罚（第 914–936 行）。要做障碍玩法，这 12 张是最小可信集。</p>
+  <div class="tblwrap">
+    <table>
+      <thead>
+        <tr><th>编号</th><th>素材名</th><th>用途</th><th>建议尺寸</th><th>格式 / 透明</th><th>优先级</th><th>当前实现 → 替换方式</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="id">C01</td><td class="name">obs-cone<span class="file">obs-cone.png</span></td><td>锥桶：轻撞可弹开、减速小</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>新增 <code>drawImage</code> + <code>project()</code> 排序绘制。</td></tr>
+        <tr><td class="id">C02</td><td class="name">obs-barrel<span class="file">obs-barrel.png</span></td><td>油桶：可撞飞、带爆点反馈</td><td class="dim">256×384</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>同上；建议桶身有明显的红白警示色带。</td></tr>
+        <tr><td class="id">C03</td><td class="name">obs-tire-stack<span class="file">obs-tire-stack.png</span></td><td>轮胎堆：硬障碍，撞上必摔</td><td class="dim">320×320</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>同上；轮廓要「圆胖」，和锥桶区分开。</td></tr>
+        <tr><td class="id">C04</td><td class="name">obs-barricade<span class="file">obs-barricade.png</span></td><td>路障/拒马：横向封道，逼玩家选线</td><td class="dim">512×256</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>同上；需要与路面出现透视斜率贴合。</td></tr>
+        <tr><td class="id">C05</td><td class="name">obs-boulder<span class="file">obs-boulder.png</span></td><td>大石块：赛道内侧落石</td><td class="dim">384×320</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>同上；可与 A12 岩石共用美术语言。</td></tr>
+        <tr><td class="id">C06</td><td class="name">obs-crate<span class="file">obs-crate.png</span></td><td>木箱：可撞碎（配合 C11 特效）</td><td class="dim">320×320</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>同上。</td></tr>
+        <tr><td class="id">C07</td><td class="name">obs-sandbag<span class="file">obs-sandbag.png</span></td><td>沙袋堆：软障碍，只减速不摔</td><td class="dim">384×256</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td>同上。</td></tr>
+        <tr><td class="id">C08</td><td class="name">obs-oil-slick<span class="file">obs-oil-slick.png</span></td><td>油污地贴：打滑失控（贴地，非立体）</td><td class="dim">512×512</td><td>PNG 透明，俯视</td><td><span class="p p1">P1</span></td><td>新增：按地面四边形贴图（可复用 <code>roadQuad</code> 思路），与立体障碍两套逻辑。</td></tr>
+        <tr><td class="id">C09</td><td class="name">obs-spike-strip<span class="file">obs-spike-strip.png</span></td><td>钉刺带：爆胎掉速</td><td class="dim">512×256</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td>新增，地面类。</td></tr>
+        <tr><td class="id">C10</td><td class="name">obs-warning<span class="file">obs-warning.png</span></td><td>三角警示牌：障碍出现前的预警</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>新增；手机小屏上「提前看到」比「好看」更重要，建议高饱和黄底。</td></tr>
+        <tr><td class="id">C11</td><td class="name">fx-obstacle-break<span class="file">fx-obstacle-break.png</span></td><td>障碍碎裂/爆开特效（4×4 精灵图）</td><td class="dim">512×512（单格 128）</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td>现有粒子只有色点（第 1543 行），撞碎感靠这张。</td></tr>
+        <tr><td class="id">C12</td><td class="name">obs-traffic-car<span class="file">obs-traffic-car.png</span></td><td>民用车辆：会移动的障碍</td><td class="dim">1024×1024</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td>新增；如果做「车流」就是 P1，看关卡设计取舍。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>D. UI 与首页（16 项）</h3>
+  <p class="lead">首页、设置、闯关记录目前完全不存在——没有 DOM 结构，也没有任何 UI 贴图。现有 UI 全是 CSS：圆形按钮（第 59–71 行）、半透明摇杆（第 73–83 行）、纯文字 HUD（第 24–45 行）、结算层（第 85–95 行）。</p>
+  <div class="tblwrap">
+    <table>
+      <thead>
+        <tr><th>编号</th><th>素材名</th><th>用途</th><th>建议尺寸</th><th>格式 / 透明</th><th>优先级</th><th>当前实现 → 替换方式</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="id">D01</td><td class="name">loading-bg-portrait<span class="file">loading-bg-portrait.webp</span></td><td>加载页竖屏版背景</td><td class="dim">1080×1920</td><td>WebP，不透明</td><td><span class="p p1">P1</span></td><td>已登记壁纸大概是横构图，竖屏会被裁掉主体，需补一版或给安全区标注。</td></tr>
+        <tr><td class="id">D02</td><td class="name">home-bg<span class="file">home-bg-16x9.webp / home-bg-9x16.webp</span></td><td>首页主视觉背景（两朝向）</td><td class="dim">1920×1080 与 1080×1920</td><td>WebP，不透明</td><td><span class="p p0">P0</span></td><td>新增首页最重的一张。中间下方要留出 4 个菜单按钮的安静区。</td></tr>
+        <tr><td class="id">D03</td><td class="name">logo<span class="file">logo-title.png</span></td><td>游戏标题字 / 品牌标</td><td class="dim">1200×420</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>新增。斜体、粗墨边、印刷套色偏移；不要靠系统字体撑。</td></tr>
+        <tr><td class="id">D04</td><td class="name">panel-paper<span class="file">panel-paper.png</span></td><td>纸片贴纸面板底（九宫格）</td><td class="dim">512×512</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>新增。设置/记录/结算共用一块底板即可，省图量。</td></tr>
+        <tr><td class="id">D05</td><td class="name">btn-primary<span class="file">btn-primary.png</span></td><td>主按钮底（新游戏）</td><td class="dim">256×128</td><td>PNG 透明，九宫格</td><td><span class="p p0">P0</span></td><td>现在只有 <code>.btn</code> 圆形技能键，没有菜单按钮样式。</td></tr>
+        <tr><td class="id">D06</td><td class="name">btn-secondary<span class="file">btn-secondary.png</span></td><td>次按钮底（继续/设置/返回）</td><td class="dim">256×128</td><td>PNG 透明，九宫格</td><td><span class="p p0">P0</span></td><td>同上；建议与主按钮同形不同色，保持一套。</td></tr>
+        <tr><td class="id">D07</td><td class="name">level-card<span class="file">level-card.png</span></td><td>关卡卡片框（叠 A17 缩略图）</td><td class="dim">512×384</td><td>PNG 透明，九宫格</td><td><span class="p p0">P0</span></td><td>新增。带锁态会更省事（同一张 + 半透明遮罩即可）。</td></tr>
+        <tr><td class="id">D08</td><td class="name">star-rating<span class="file">star-rating.png</span></td><td>三星评价（空/满两排或单星两态）</td><td class="dim">384×128</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>新增；闯关记录的核心可读信息。</td></tr>
+        <tr><td class="id">D09</td><td class="name">result-banner<span class="file">result-banner.png</span></td><td>结算「胜利/失败」横幅</td><td class="dim">1024×512</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>现在结算层只有 <code>h1</code> 文字 + 灰罩（第 85–95、1654 行）。</td></tr>
+        <tr><td class="id">D10</td><td class="name">countdown-num<span class="file">countdown-3/2/1/go.png</span></td><td>发车倒计时 3 / 2 / 1 / GO</td><td class="dim">256×256 ×4</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>104 px 文字（第 53–57、1032 行）。图片字在手机上更稳、更有街机味。</td></tr>
+        <tr><td class="id">D11</td><td class="name">msg-stamp<span class="file">msg-kick/crash/perfect.png</span></td><td>战斗提示印章（踹中 / 摔车 / 完美起步）</td><td class="dim">512×256 ×3</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td><code>showMsg()</code> 34 px 文字（第 1630 行）。</td></tr>
+        <tr><td class="id">D12</td><td class="name">hud-plate<span class="file">hud-plate.png</span></td><td>HUD 贴纸底（排名/距离/状态）</td><td class="dim">512×256</td><td>PNG 透明，九宫格</td><td><span class="p p1">P1</span></td><td>现在完全靠 <code>text-shadow</code> 描边（第 18–32 行），亮天空下会糊。</td></tr>
+        <tr><td class="id">D13</td><td class="name">speedo-gauge<span class="file">speedo-gauge.png</span></td><td>速度表盘/表框</td><td class="dim">512×512</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>42 px 数字 + KM/H（第 34–39 行）。</td></tr>
+        <tr><td class="id">D14</td><td class="name">boost-frame<span class="file">boost-frame.png + boost-fill.png</span></td><td>氮气槽外框与填充条</td><td class="dim">512×96</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>CSS <code>skewX(-18deg)</code> 色块（第 40–45 行）。拆成「框 + 纯色填充」两块，填充仍按百分比裁切。</td></tr>
+        <tr><td class="id">D15</td><td class="name">panel-frame<span class="file">panel-frame.png</span></td><td>通用大面板（设置 / 闯关记录 / 暂停）</td><td class="dim">1024×1024</td><td>PNG 透明，九宫格</td><td><span class="p p0">P0</span></td><td>新增。三个界面共用一张能省掉三分之二的图量。</td></tr>
+        <tr><td class="id">D16</td><td class="name">tab-chip<span class="file">tab-chip.png</span></td><td>页签胶囊（选中/未选中）</td><td class="dim">512×128</td><td>PNG 透明，九宫格</td><td><span class="p p2">P2</span></td><td>新增；设置页里的分栏会用到。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>E. 图标与按钮（21 项）</h3>
+  <div class="tblwrap">
+    <table>
+      <thead>
+        <tr><th>编号</th><th>素材名</th><th>用途</th><th>建议尺寸</th><th>格式 / 透明</th><th>优先级</th><th>当前实现 → 替换方式</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="id">E01</td><td class="name">btn-kick-left<span class="file">btn-kick-left.png</span></td><td>左踹技能键（常态 + 按下）</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>86 px 圆 + 16 px 文字「左踹」（第 59–70、130 行）。按下态现在靠 <code>.hit</code> 类改背景色，改图后建议出两帧或保留 CSS 位移。</td></tr>
+        <tr><td class="id">E02</td><td class="name">btn-kick-right<span class="file">btn-kick-right.png</span></td><td>右踹技能键</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>同上。</td></tr>
+        <tr><td class="id">E03</td><td class="name">btn-brake<span class="file">btn-brake.png</span></td><td>刹车键</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>68 px 灰圆 + 文字（第 71 行）。</td></tr>
+        <tr><td class="id">E04</td><td class="name">joy-base<span class="file">joy-base.png</span></td><td>虚拟摇杆底盘</td><td class="dim">512×512</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>128 px 半透明圆 + 内阴影（第 73–78 行）。画成「磨旧的金属盘」比纯圆更有质感。</td></tr>
+        <tr><td class="id">E05</td><td class="name">joy-knob<span class="file">joy-knob.png</span></td><td>摇杆头</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>58 px 白圆黑边（第 79–83 行）。</td></tr>
+        <tr><td class="id">E06</td><td class="name">icon-pause<span class="file">icon-pause.png</span></td><td>暂停</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td><b>功能也缺</b>：代码没有暂停键、没有暂停状态，需同时补逻辑。</td></tr>
+        <tr><td class="id">E07</td><td class="name">icon-settings<span class="file">icon-settings.png</span></td><td>设置（首页入口 / 局内入口）</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>新增。</td></tr>
+        <tr><td class="id">E08</td><td class="name">icon-sound<span class="file">icon-sound-on/off.png</span></td><td>音效开关两态</td><td class="dim">128×128 ×2</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>新增。注意：当前整个游戏<b>没有任何音频</b>，图标要先有开关逻辑。</td></tr>
+        <tr><td class="id">E09</td><td class="name">icon-back<span class="file">icon-back.png</span></td><td>返回 / 关闭</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>新增；首页多级页面的必需品。</td></tr>
+        <tr><td class="id">E10</td><td class="name">icon-home<span class="file">icon-home.png</span></td><td>回主页</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>新增；结算页「再来一局」旁需要。</td></tr>
+        <tr><td class="id">E11</td><td class="name">icon-retry<span class="file">icon-retry.png</span></td><td>重开本关</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>现在 <code>#restart</code> 是黄底文字按钮（第 91–95 行）。</td></tr>
+        <tr><td class="id">E12</td><td class="name">icon-play<span class="file">icon-play.png</span></td><td>开始 / 继续播放三角</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>新增；主按钮内嵌图标。</td></tr>
+        <tr><td class="id">E13</td><td class="name">icon-trophy<span class="file">icon-trophy.png</span></td><td>闯关记录</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>新增；首页四大入口之一。</td></tr>
+        <tr><td class="id">E14</td><td class="name">icon-map<span class="file">icon-map.png</span></td><td>关卡 / 赛道</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>新增；首页四大入口之一。</td></tr>
+        <tr><td class="id">E15</td><td class="name">icon-continue<span class="file">icon-continue.png</span></td><td>继续（存档）</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p0">P0</span></td><td>新增；注意本地还没有存档逻辑（无 localStorage），图标先行、逻辑要补。</td></tr>
+        <tr><td class="id">E16</td><td class="name">icon-nitro<span class="file">icon-nitro.png</span></td><td>氮气 / 加速提示</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>现在只有青蓝色填充条，没有图标语义（第 45 行）。</td></tr>
+        <tr><td class="id">E17</td><td class="name">icon-lock<span class="file">icon-lock.png</span></td><td>未解锁关卡</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>新增。</td></tr>
+        <tr><td class="id">E18</td><td class="name">icon-arrow<span class="file">icon-arrow-next.png</span></td><td>翻页 / 下一步箭头</td><td class="dim">128×128</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td>新增。</td></tr>
+        <tr><td class="id">E19</td><td class="name">medal-rank<span class="file">medal-1..4.png</span></td><td>名次奖牌 1~4（HUD 排名用）</td><td class="dim">160×160 ×4</td><td>PNG 透明</td><td><span class="p p1">P1</span></td><td>HUD 排名是 27 px 数字（第 30、118 行）。</td></tr>
+        <tr><td class="id">E20</td><td class="name">icon-app<span class="file">icon-app.png</span></td><td>应用图标 / 分享图</td><td class="dim">1024×1024</td><td>PNG 不透明</td><td><span class="p p2">P2</span></td><td>新增；脱离浏览器场景时才需要。</td></tr>
+        <tr><td class="id">E21</td><td class="name">fx-touch-ink<span class="file">fx-touch-ink.png</span></td><td>按钮按下墨迹/光效</td><td class="dim">256×256</td><td>PNG 透明</td><td><span class="p p2">P2</span></td><td>现在按下只改背景色 + 位移 4 px（第 68 行）。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2><span class="no">04</span>替换路径与改动量</h2>
+  <p class="lead">同样的图，接进代码的成本差别很大。下表按「改渲染的风险」排序，低风险先做，能把「素材到位」和「手感重构」两件事解耦。</p>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>接入点</th><th>涉及代码</th><th>当前绘制方式</th><th>改动量</th><th>风险与注意</th></tr></thead>
+      <tbody>
+        <tr><td class="name">车手贴图</td><td><code>IMG</code> / <code>renderRacer()</code> L287-368, L1444</td><td>玩家已有 <code>drawImage</code>；AI 为色块</td><td>低</td><td>已有成功先例，照抄玩家分支即可。注意 AI 图沿用 <code>measureSprite()</code> 的包围盒锚点。</td></tr>
+        <tr><td class="name">障碍物精灵</td><td>新增 <code>obstacles[]</code> + 渲染排序</td><td>不存在</td><td>中</td><td>需按 <code>z</code> 与车手统一排序，否则会出现「车穿过锥桶」的假象；还要在 <code>handleCollisions()</code> 外单独写判定。</td></tr>
+        <tr><td class="name">首页 / 面板 / 按钮</td><td>新增 DOM + CSS</td><td>无</td><td>中</td><td>现有 HUD 是 fixed 定位的 DOM，首页建议同为 DOM 层（不是 canvas），方便做按钮与滚动记录列表；背景图走 <code>background-size: cover</code>。</td></tr>
+        <tr><td class="name">图标</td><td>CSS <code>background-image</code></td><td>纯色圆 + 文字</td><td>低</td><td>按下态要么出两帧，要么保留现有 <code>.hit</code> 变换；图标需 2 倍图避免糊。</td></tr>
+        <tr><td class="name">路面 / 路肩 / 黑白格</td><td><code>renderRoad()</code> L1123-1185</td><td>透视四边形逐段平涂</td><td>高</td><td>贴图要跟着弯道贴合，直接换会露出接缝与错位；建议保留色块兜底，只叠加半透明纹理。</td></tr>
+        <tr><td class="name">天空 / 远山 / 沙地</td><td><code>renderTrack()</code> L1208-1288</td><td>色阶填充 + 正弦剪影</td><td>中高</td><td>整屏图无法跟随相机，必须拆成分层视差（天空静态、山按 <code>camZ</code> 滚动、地面贴地），否则横向移动时会看出「背景不动」。</td></tr>
+        <tr><td class="name">特效（粒子 / 速度线 / 暗角）</td><td>L1543, L1573, L1597</td><td>圆点、线段、径向渐变</td><td>低但收益小</td><td>程序化特效性能好、无需加载；建议长期保留，只补 C11 这类「撞碎」专用图。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2><span class="no">05</span>建议制作批次</h2>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>批次</th><th>目标</th><th>包含条目</th><th>数量</th></tr></thead>
+      <tbody>
+        <tr><td class="name">第 1 批（P0）</td><td>首页能跑通 + 障碍玩法成立 + 触屏键看得懂</td><td>B03-B05（对手车 ×3）、C01-C04（锥桶/油桶/轮胎堆/路障）、D02-D07（首页背景、标题、纸片面板、主/次按钮、关卡卡）、D15（通用面板）、E01-E03/E06/E07/E09/E13/E14/E15（技能键、暂停、设置、返回、记录、关卡、继续）、A17（关卡封面）</td><td>24</td></tr>
+        <tr><td class="name">第 2 批（P1 手感与信息）</td><td>摔车/踹击读得懂，场景不再是纯色块</td><td>B01/B02/B07/B08/B10、C05/C06/C08/C10、A01/A04/A05/A06/A08/A09、D01/D08/D09/D10/D12/D13/D14、E04/E05/E08/E10/E11/E12/E16/E17/E19</td><td>31</td></tr>
+        <tr><td class="name">第 3 批（P2 打磨）</td><td>氛围、路旁细节、多关卡与品牌</td><td>其余 22 项（远山、门架、路旁五件、特效、印章、页签、应用图标等）</td><td>22</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2><span class="no">06</span>容易踩的坑</h2>
+  <div class="note warn">
+    <b>双墨边</b>：代码会自动给玩家车加 8 方向描边。新素材若自带粗黑边，叠上去就是「双层毛边」，尤其在 60 px 以下的远距离车上会糊成黑块。要么素材不带边，要么在代码里按素材名关掉 <code>makeOutlined()</code>。
+  </div>
+  <div class="note warn">
+    <b>锚点被阴影带偏</b>：<code>measureSprite()</code> 取的是「最下沿不透明像素」。素材底部若画了投影、尘土或地面接触阴影，车会被整体抬到空中。阴影一律交给代码的椭圆影子（第 1460–1464 行）。
+  </div>
+  <div class="note">
+    <b>贴图会被压到 640 px</b>：玩家车贴图在描边前先缩到最大 640 宽。源图 1312 宽只是浪费体积，细节在手机上根本留不住。新图按最终显示尺寸的 2 倍出即可。
+  </div>
+  <div class="note">
+    <b>竖屏是硬约束</b>：手机大多竖持，而 <code>@media (orientation: portrait)</code> 只是缩小 HUD。首页背景、加载壁纸、结算横幅都需要竖版或中心安全构图，横版直接复用会被裁掉标题与按钮区。
+  </div>
+  <div class="note">
+    <b>图量会拖垮首屏</b>：现在单张玩家车 1.05 MB，若 76 项按同样密度出图，首屏会到 20 MB 量级，手机上直接白屏。加载页与 <code>progress-bar-tricycle</code> 正好是为此准备的——建议先定「首屏只预载 P0 的 24 项」，其余按关卡懒加载。
+  </div>
+  <div class="note">
+    <b>命名写死在代码里</b>：<code>player-tricycle.png</code> 是硬编码路径，缺图静默回退成色块（不会报错）。新素材也建议沿用「缺失即回退」策略，避免美术未到位时游戏打不开。
+  </div>
+
+  <footer>
+    本文档仅做素材缺口分析，未生成任何图片。代码行号对应 <code>racing-shared/gameplay/racing-demo.html</code>（1689 行版本）。
+  </footer>
+
+</div>
+</body>
+</html>
