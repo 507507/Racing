@@ -95,16 +95,33 @@
 
 /* ============================================================
  * 三轮车乱斗竞速 2.5D 细腻版
- * 坐标系唯一真源：世界纵向 z(越小越靠近终点/镜头前方)，横向 x。
+ * 坐标系唯一真源：世界纵向 z(越大越靠前，即越接近终点)，横向 x。
+ * 相机挂在玩家身后 camBack 处朝 +z 看：近大远小，路面收束于地平线，
+ * 也就是常规赛车游戏的“向前追尾视角”。
+ * 赛道不再笔直：中心线由多段正弦叠加而成，必须打方向才能跟住弯道。
  * 状态机：COUNTDOWN(发车倒计时，冻结动力学) → RACING → 结算
  *   车手状态：RIDING / KNOCKED / GROUNDED / GETUP / REBOARD
  * ============================================================ */
 
 // ---------- 配置 ----------
 const CONFIG = Object.freeze({
-  trackWidth: 300,
-  trackLength: 4000,
-  cameraHeight: 620,
+  trackWidth: 300,           // 赛道半宽(世界单位)
+  trackLength: 4600,         // 终点所在的 z
+  // 弯道：三段正弦叠加而成，坡度越陡越考验转向
+  curve: [
+    { amp: 240, freq: 0.00105, phase: 0.0 },
+    { amp: 170, freq: 0.00052, phase: 2.1 },
+    { amp: 52,  freq: 0.00205, phase: 4.3 }
+  ],
+  offroadMargin: 130,        // 路肩之外还能压的沙地宽度(超过就是硬边界)
+  // 相机
+  camBack: 400,              // 相机在玩家身后的距离
+  horizonRatio: 0.34,        // 地平线所在屏幕高度比例
+  carScreenRatio: 0.80,      // 玩家车固定出现的屏幕高度比例
+  focalRatio: 0.42,          // 焦距 = 视宽 × 该比例
+  lookAhead: 420,            // 相机预瞄前方距离(弯道更有纵深感)
+  lookAheadMix: 0.35,        // 预瞄权重
+  drawDistance: 6200,        // 路面绘制距离
   // 驾驶手感（调校后）
   playerMaxSpeed: 340,
   playerAccel: 300,          // 油门响应更跟脚
@@ -113,18 +130,22 @@ const CONFIG = Object.freeze({
   steerSpeed: 230,           // 横向转向
   minSteerFactor: 0.25,      // 低速也能转向(按速度绝对值挂钩)
   drag: 0.9,                 // 自然滑行阻力
+  offroadDrag: 2.2,          // 压到沙地的额外阻力
   // AI
   aiCount: 3,
-  aiSpeed: [250, 275, 295],
+  aiSpeed: [255, 275, 295],
   // 摔车
+  ramKnockSpeed: 25,         // 追尾净速度超过它就摔车
+  ramMinSpeed: 190,          // 撞人一方至少要有这个速度才撞得动人
+  ramKnockHeavy: 220,        // 双方都摔的重撞
+  sideKnockSpeed: 150,       // 侧向刮蹭的摔车速差
   knockFlySpeed: 430,
-  crashSpeedThreshold: 130,
   getUpTime: 2.0,
   kickRange: 78,
   kickStunTime: 1.4,
   kickCooldown: 1.6,
   countdownTime: 3.0,        // 发车倒计时秒数
-  imageScale: 1.6             // 玩家三轮车贴图缩放(按图片实际像素调整)
+  imageScale: 1.8            // 玩家三轮车贴图缩放(按图片实际像素调整)
 });
 
 // 游戏阶段
@@ -136,6 +157,8 @@ const ST = Object.freeze({ RIDING: 0, KNOCKED: 1, GROUNDED: 2, GETUP: 3, REBOARD
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let viewW = 0, viewH = 0;
+// 由视口反推出的相机参数（resize 时刷新）
+const VIEW = { focal: 0, eye: 0, horizon: 0 };
 
 /** 自适应画布（唯一尺寸真源） */
 function resizeCanvas() {
@@ -143,6 +166,11 @@ function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  VIEW.horizon = viewH * CONFIG.horizonRatio;
+  VIEW.focal = viewW * CONFIG.focalRatio;
+  // 反推相机离地高度：让玩家车恒定落在 carScreenRatio 的屏幕高度上
+  VIEW.eye = (viewH * CONFIG.carScreenRatio - VIEW.horizon) * CONFIG.camBack / VIEW.focal;
 }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
@@ -151,6 +179,39 @@ resizeCanvas();
 // 把玩家三轮车图命名为 player-tricycle.png 放在本文件同目录即可自动加载；
 // 未找到时回退为代码绘制的色块，保证游戏可跑。
 const IMG = { player: null };
+// 玩家贴图的 alpha 包围盒比例：图片四周有透明留白，用它把轮胎精确压在地面点上。
+// 载入后会自动重新测量（换素材也不用改代码），测量失败时用下面这组实测默认值。
+let SPRITE_LEFT = 0.222, SPRITE_RIGHT = 0.779, SPRITE_BOTTOM = 0.949;
+/**
+ * 测量图片有效内容的包围盒，写回 SPRITE_* 比例
+ * @param {HTMLImageElement} img 已加载的图片
+ */
+function measureSprite(img) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let minX = c.width, maxX = -1, maxY = -1;
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        if (d[(y * c.width + x) * 4 + 3] > 24) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX > minX && maxY > 0) {
+      SPRITE_LEFT = minX / c.width;
+      SPRITE_RIGHT = maxX / c.width;
+      SPRITE_BOTTOM = maxY / c.height;
+    }
+  } catch (e) {
+    // 跨域/受限环境下读不到像素，保持默认比例
+  }
+}
 /**
  * 加载图片资源，失败时静默回退（不阻断游戏）
  * @param {string} src 图片路径
@@ -164,7 +225,10 @@ function loadImage(src) {
     img.src = src;
   });
 }
-loadImage('player-tricycle.png').then((img) => { IMG.player = img; });
+loadImage('player-tricycle.png').then((img) => {
+  IMG.player = img;
+  if (img) measureSprite(img);
+});
 
 // ---------- 物理 ----------
 const { Engine, World, Bodies, Body } = Matter;
@@ -173,6 +237,21 @@ let engine = null;
 function createPhysics() {
   engine = Engine.create();
   engine.gravity.y = 0; engine.gravity.x = 0;
+}
+
+// ---------- 赛道中心线 ----------
+/**
+ * 赛道中心线：多段正弦叠加，返回该 z 处的横向中心
+ * @param {number} z 世界纵向
+ * @returns {number} 该断面路面的中心 x
+ */
+function trackCenter(z) {
+  let x = 0;
+  for (let i = 0; i < CONFIG.curve.length; i++) {
+    const c = CONFIG.curve[i];
+    x += Math.sin(z * c.freq + c.phase) * c.amp;
+  }
+  return x;
 }
 
 // ---------- 粒子系统 ----------
@@ -218,10 +297,10 @@ function createRacer(id, color, isPlayer, aiSpeed) {
   const man = Bodies.circle(0, 0, 11, { friction: 0.02, frictionAir: 0.01, restitution: 0.6, label: 'man' });
   return {
     id, isPlayer, color, car, man,
-    state: ST.RIDING, speed: 0, stunTimer: 0,
+    state: ST.RIDING, speed: 0, stunTimer: 0, hitCd: 0,
     kickCooldown: 0, kickAnim: 0, kickDir: 0,
     getupTimer: 0, flyVX: 0, flyVZ: 0,
-    aiSpeed, wobblePhase: Math.random() * 10, done: false,
+    lane: 0, aiSpeed, wobblePhase: Math.random() * 10, done: false,
     // 车轮烟雾计时
     smokeTimer: 0
   };
@@ -232,7 +311,7 @@ let player = null, rivals = [];
 let phase = PHASE.COUNTDOWN;
 let countdownTimer = CONFIG.countdownTime;
 let gameOver = false, finishedOrder = [];
-let camZ = 0;
+let camX = 0, camZ = 0;      // 相机世界坐标(x 为屏幕中心对应的世界 x)
 const msgEl = document.getElementById('msg');
 const cdEl = document.getElementById('countdown');
 
@@ -246,19 +325,24 @@ function resetGame() {
   engine = Engine.create(); engine.gravity.y = 0; engine.gravity.x = 0;
   particles.length = 0;
 
+  const startZ = 260;
   player = createRacer('player', '#ffcc33', true, 0);
-  placeRacer(player, 0, CONFIG.trackLength - 200);
+  player.lane = 0;
+  placeRacer(player, trackCenter(startZ) + 90, startZ);
   World.add(engine.world, [player.car, player.man]);
 
   rivals = [];
+  const lanes = [-140, 0, 140];
   for (let i = 0; i < CONFIG.aiCount; i++) {
     const colors = ['#4db8ff', '#7ede7e', '#ff7eb9'];
     const r = createRacer('ai' + i, colors[i], false, CONFIG.aiSpeed[i]);
-    placeRacer(r, (i - 1) * 90, CONFIG.trackLength - 160 + i * 40);
+    r.lane = lanes[i];                          // AI 各自保持一条车道
+    const z = 360 + i * 40;                     // 起跑时排在玩家前面，追着打
+    placeRacer(r, trackCenter(z) + lanes[i], z);
     World.add(engine.world, [r.car, r.man]);
     rivals.push(r);
   }
-  camZ = player.car.position.y;
+  updateCamera(0, true);
 }
 
 /**
@@ -273,6 +357,7 @@ function placeRacer(r, x, z) {
   Body.setVelocity(r.car, { x: 0, y: 0 });
   Body.setVelocity(r.man, { x: 0, y: 0 });
   r.speed = 0; r.state = ST.RIDING; r.stunTimer = 0; r.getupTimer = 0;
+  r.hitCd = 0; r.done = false;
 }
 
 // ---------- 输入：摇杆 ----------
@@ -309,7 +394,7 @@ function readInput() {
   if (keys['w'] || keys['arrowup'])    iy = 1;
   if (keys['s'] || keys['arrowdown'])  iy = -1;
   if (keys['a'] || keys['arrowleft'])  ix = -1;
-  if (keys['d'] || keys['arrowright'])  ix = 1;
+  if (keys['d'] || keys['arrowright']) ix = 1;
   if (keys['j']) doKick(-1);
   if (keys['k']) doKick(+1);
   return { ix, iy };
@@ -333,7 +418,7 @@ function doKick(dir) {
     const dz = r.car.position.y - player.car.position.y;
     const sideOk = dir < 0 ? dx < -8 : dx > 8;
     if (sideOk && Math.abs(dx) < CONFIG.kickRange && Math.abs(dz) < CONFIG.kickRange) {
-      knockOff(r, dir);
+      knockOff(r, dir, 40);
     }
   }
 }
@@ -341,14 +426,15 @@ function doKick(dir) {
 /**
  * 把车手摔下车
  * @param {object} r 被摔车手
- * @param {number} dir 弹飞方向
+ * @param {number} dir 弹飞方向(-1左/+1右)
+ * @param {number} [fwdZ] 纵向弹飞初速(+z 为向前)
  */
-function knockOff(r, dir) {
+function knockOff(r, dir, fwdZ) {
   r.state = ST.KNOCKED;
   r.getupTimer = CONFIG.getUpTime;
-  r.speed = 0;
+  r.speed *= 0.75;                       // 车不会被瞬间钉死，还会滑一段
   r.flyVX = dir * CONFIG.knockFlySpeed;
-  r.flyVZ = 60;
+  r.flyVZ = fwdZ === undefined ? 60 : fwdZ;
   // 火花粒子
   for (let i = 0; i < 10; i++) spawnParticle(r.car.position.x, r.car.position.y, 'spark');
   if (r.isPlayer) showMsg('你摔下车了！');
@@ -359,11 +445,12 @@ function knockOff(r, dir) {
  * 更新单名车手
  * @param {object} r 车手
  * @param {number} dt 帧间隔
- * @param {{ix:number,iy:number}} input 输入
+ * @param {{ix:number,iy:number}|null} input 输入(仅玩家)
  */
 function updateRacer(r, dt, input) {
   if (r.kickCooldown > 0) r.kickCooldown -= dt;
   if (r.kickAnim > 0)     r.kickAnim -= dt;
+  if (r.hitCd > 0)        r.hitCd -= dt;
   const pos = r.car.position;
 
   switch (r.state) {
@@ -387,22 +474,27 @@ function updateRacer(r, dt, input) {
           // 转向：按速度绝对值挂钩，低速也能转
           const turnFactor = Math.max(CONFIG.minSteerFactor, Math.abs(r.speed) / CONFIG.playerMaxSpeed);
           const steerX = input.ix * CONFIG.steerSpeed * dt * turnFactor;
-          Body.setPosition(r.car, { x: pos.x + steerX, y: pos.y - r.speed * dt });
+          // 注意：+z 是前进方向（屏幕里向远处开）
+          Body.setPosition(r.car, { x: pos.x + steerX, y: pos.y + r.speed * dt });
 
           // 轮胎烟雾：大油门漂移时
           r.smokeTimer -= dt;
           if (Math.abs(input.ix) > 0.6 && Math.abs(r.speed) > 150 && r.smokeTimer <= 0) {
-            spawnParticle(pos.x, pos.y + 25, 'smoke');
+            spawnParticle(pos.x, pos.y - 25, 'smoke');
             r.smokeTimer = 0.05;
           }
         }
       } else {
-        r.wobblePhase += dt;
+        // AI：沿弯道中心线跟车，带车道偏移和轻微晃动
         if (r.stunTimer > 0) r.stunTimer -= dt;
+        r.wobblePhase += dt;
         const target = r.stunTimer > 0 ? 0 : r.aiSpeed;
         r.speed += (target - r.speed) * 1.2 * dt;
-        const wob = Math.sin(r.wobblePhase) * 55 * dt;
-        Body.setPosition(r.car, { x: pos.x + wob, y: pos.y - r.speed * dt });
+
+        const aimX = trackCenter(pos.y + 150) + r.lane + Math.sin(r.wobblePhase * 1.7) * 20;
+        const diff = aimX - pos.x;
+        const steerX = Math.max(-1, Math.min(1, diff / 70)) * CONFIG.steerSpeed * 0.9 * dt;
+        Body.setPosition(r.car, { x: pos.x + steerX, y: pos.y + r.speed * dt });
       }
       Body.setPosition(r.man, { x: r.car.position.x, y: r.car.position.y });
       break;
@@ -411,7 +503,7 @@ function updateRacer(r, dt, input) {
       r.man.position.x += r.flyVX * dt;
       r.man.position.y += r.flyVZ * dt;
       r.flyVX *= (1 - 2.5 * dt); r.flyVZ *= (1 - 2.5 * dt);
-      r.car.position.y -= r.speed * dt;
+      r.car.position.y += r.speed * dt;
       r.speed *= (1 - 3 * dt);
       if (Math.abs(r.flyVX) < 30) r.state = ST.GROUNDED;
       break;
@@ -440,41 +532,98 @@ function updateRacer(r, dt, input) {
     }
   }
 
-  // 赛道边界
-  const half = CONFIG.trackWidth;
-  const cx = r.car.position.x;
-  if (cx < -half) Body.setPosition(r.car, { x: -half, y: r.car.position.y });
-  if (cx >  half) Body.setPosition(r.car, { x:  half, y: r.car.position.y });
+  // 弯道边界：路面以中心线为轴，压到沙地会掉速，再往外是硬边
+  const z = r.car.position.y;
+  const c = trackCenter(z);
+  const lateral = r.car.position.x - c;
+  const wall = CONFIG.trackWidth + CONFIG.offroadMargin;
+
+  if (r.state === ST.RIDING && Math.abs(lateral) > CONFIG.trackWidth) {
+    // 冲出路面：沙地阻力 + 扬尘
+    r.speed *= (1 - CONFIG.offroadDrag * dt);
+    r.smokeTimer -= dt;
+    if (r.smokeTimer <= 0) {
+      spawnParticle(r.car.position.x, z - 20, 'smoke');
+      r.smokeTimer = 0.07;
+    }
+  }
+  if (lateral > wall)  Body.setPosition(r.car, { x: c + wall, y: z });
+  if (lateral < -wall) Body.setPosition(r.car, { x: c - wall, y: z });
 
   // 终点
-  if (r.car.position.y <= 0 && !r.done) {
+  if (r.car.position.y >= CONFIG.trackLength && !r.done) {
     r.done = true;
     finishedOrder.push(r.id);
     if (r.isPlayer) endGame(true);
   }
 }
 
-// ---------- 车-车碰撞：高速才摔 ----------
+// ---------- 车-车碰撞：追尾/被追尾都会摔 ----------
 function handleCollisions() {
   const all = [player, ...rivals];
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
       if (a.state !== ST.RIDING || b.state !== ST.RIDING) continue;
+      if (a.hitCd > 0 || b.hitCd > 0) continue;          // 冷却，避免同一次碰撞每帧重复结算
       const dx = a.car.position.x - b.car.position.x;
       const dz = a.car.position.y - b.car.position.y;
-      if (Math.abs(dx) < 34 && Math.abs(dz) < 50) {
-        const relSpeed = Math.abs(a.speed - b.speed);
-        if (relSpeed > CONFIG.crashSpeedThreshold) {
-          knockOff(a, dx > 0 ? 1 : -1);
-          knockOff(b, dx > 0 ? -1 : 1);
+      if (Math.abs(dx) > 36 || Math.abs(dz) > 54) continue;
+
+      // z 大的是前车，另一台是后车
+      const front = dz > 0 ? a : b;
+      const rear  = dz > 0 ? b : a;
+      const closing = rear.speed - front.speed;          // 后车相对前车的净接近速度
+      const side = Math.sign(front.car.position.x - rear.car.position.x) ||
+                   (Math.random() < 0.5 ? -1 : 1);
+
+      if (Math.abs(dx) > Math.abs(dz) * 0.85) {
+        // 并排互挤：速差够大才摔
+        if (Math.abs(a.speed - b.speed) > CONFIG.sideKnockSpeed) {
+          const slow = a.speed < b.speed ? a : b;
+          const fast = slow === a ? b : a;
+          knockOff(slow, Math.sign(slow.car.position.x - fast.car.position.x) || 1, 40);
+          fast.speed *= 0.8;
+          slow.hitCd = fast.hitCd = 0.5;
         } else {
-          a.stunTimer = Math.max(a.stunTimer, 0.4);
-          b.stunTimer = Math.max(b.stunTimer, 0.4);
+          a.stunTimer = Math.max(a.stunTimer, 0.35);
+          b.stunTimer = Math.max(b.stunTimer, 0.35);
+          a.hitCd = b.hitCd = 0.4;
         }
+      } else if (closing > CONFIG.ramKnockSpeed && rear.speed > CONFIG.ramMinSpeed) {
+        // 追尾：被撞的前车直接摔飞；撞人的后车也失衡减速
+        knockOff(front, side, 110);
+        rear.speed *= 0.55;
+        rear.stunTimer = Math.max(rear.stunTimer, 0.5);
+        if (closing > CONFIG.ramKnockHeavy) knockOff(rear, -side, 40);  // 高速重撞双方都摔
+        front.hitCd = rear.hitCd = 0.6;
+      } else if (closing > 8) {
+        // 轻微顶碰：只是踉跄
+        rear.speed *= 0.82;
+        front.speed = Math.min(CONFIG.playerMaxSpeed, front.speed + 25);
+        rear.stunTimer = Math.max(rear.stunTimer, 0.3);
+        front.stunTimer = Math.max(front.stunTimer, 0.2);
+        front.hitCd = rear.hitCd = 0.35;
       }
     }
   }
+}
+
+// ---------- 相机 ----------
+/**
+ * 跟随相机：挂在车后，横向略微预瞄前方弯道，弯道更有纵深感
+ * @param {number} dt 帧间隔
+ * @param {boolean} [snap] 是否瞬间对齐
+ */
+function updateCamera(dt, snap) {
+  if (!player) return;
+  const px = player.car.position.x, pz = player.car.position.y;
+  const targetZ = pz - CONFIG.camBack;
+  const ahead = trackCenter(pz + CONFIG.lookAhead);
+  const targetX = px + (ahead - px) * CONFIG.lookAheadMix;
+  if (snap) { camZ = targetZ; camX = targetX; return; }
+  camZ += (targetZ - camZ) * Math.min(1, 12 * dt);
+  camX += (targetX - camX) * Math.min(1, 6 * dt);
 }
 
 // ---------- 主更新 ----------
@@ -491,7 +640,7 @@ function update(dt) {
       phase = PHASE.RACING;
       cdEl.style.display = 'none';
     }
-    camZ += (player.car.position.y - camZ) * Math.min(1, 4 * dt);
+    updateCamera(dt);
     return;
   }
 
@@ -500,28 +649,104 @@ function update(dt) {
   for (const r of rivals) updateRacer(r, dt, null);
   handleCollisions();
   updateParticles(dt);
+  updateCamera(dt);
 
   if (rivals.every(r => r.done)) endGame(false);
-  camZ += (player.car.position.y - camZ) * Math.min(1, 4 * dt);
 }
 
 // ---------- 2.5D 投影 ----------
 /**
- * 世界→屏幕
+ * 世界→屏幕（地面平面透视：近大远小，收束于地平线）
  * @param {number} wx 横向
  * @param {number} wz 纵向
  */
 function project(wx, wz) {
-  const depth = wz - camZ + CONFIG.cameraHeight;
-  const scale = CONFIG.cameraHeight / Math.max(depth, 60);
-  const sx = viewW / 2 + wx * scale;
-  const sy = viewH * 0.72 - (depth - CONFIG.cameraHeight) * 0.9 * scale;
-  return { sx, sy, scale };
+  const depth = Math.max(wz - camZ, 24);
+  const scale = VIEW.focal / depth;
+  return {
+    sx: viewW / 2 + (wx - camX) * scale,
+    sy: VIEW.horizon + VIEW.eye * scale,
+    scale
+  };
+}
+
+/**
+ * 按“相对赛道中心线的横向偏移”画一个透视四边形（路面/路肩/虚线通用）
+ * @param {number} zFar 远端 z(大)
+ * @param {number} zNear 近端 z(小)
+ * @param {number} offFarL 远端左偏移
+ * @param {number} offFarR 远端右偏移
+ * @param {number} offNearL 近端左偏移
+ * @param {number} offNearR 近端右偏移
+ * @param {string} color 填充色
+ */
+function roadQuad(zFar, zNear, offFarL, offFarR, offNearL, offNearR, color) {
+  const cF = trackCenter(zFar), cN = trackCenter(zNear);
+  const fL = project(cF + offFarL, zFar), fR = project(cF + offFarR, zFar);
+  const nL = project(cN + offNearL, zNear), nR = project(cN + offNearR, zNear);
+  const overlap = 1.2;   // 近端多铺 1px，消除条带之间的接缝
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(fL.sx, fL.sy);
+  ctx.lineTo(fR.sx, fR.sy);
+  ctx.lineTo(nR.sx, nR.sy + overlap);
+  ctx.lineTo(nL.sx, nL.sy + overlap);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/**
+ * 画一条黑白格线（起点/终点）
+ * @param {number} z 线所在 z
+ */
+function drawCheckeredLine(z) {
+  if (z - camZ < 80) return;
+  const half = CONFIG.trackWidth;
+  const cells = 10, cellW = half * 2 / cells, rowH = 40;
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < cells; c++) {
+      const l = -half + c * cellW, rr = l + cellW;
+      const color = (r + c) % 2 ? '#15151a' : '#f7f7f2';
+      roadQuad(z + (r + 1) * rowH, z + r * rowH, l, rr, l, rr, color);
+    }
+  }
+}
+
+/** 路面：由远及近铺条带，带红白路肩与中央虚线 */
+function renderRoad() {
+  const half = CONFIG.trackWidth;
+  const zNearBase = 40, zFar = CONFIG.drawDistance;
+  const steps = 140;
+  // t² 采样：近处细分，远处粗分，效率与观感兼顾
+  const zs = new Array(steps + 1);
+  for (let i = 0; i <= steps; i++) {
+    const t = 1 - i / steps;
+    zs[i] = camZ + zNearBase + (zFar - zNearBase) * t * t;
+  }
+  for (let i = 0; i < steps; i++) {
+    const zF = zs[i], zN = zs[i + 1];
+    // 柏油路面
+    roadQuad(zF, zN, -half, half, -half, half, '#2b2b33');
+    // 红白相间的路肩
+    const curb = Math.floor(zF / 85) % 2 ? '#d9452f' : '#f2ece0';
+    roadQuad(zF, zN, -half - 34, -half, -half - 34, -half, curb);
+    roadQuad(zF, zN, half, half + 34, half, half + 34, curb);
+  }
+
+  // 中央虚线（世界固定间距，速度感更稳）
+  const dashStart = Math.ceil((camZ + 60) / 120) * 120;
+  for (let z = dashStart; z < camZ + 2600; z += 120) {
+    roadQuad(z + 60, z, -7, 7, -7, 7, '#e8d9a0');
+  }
+
+  // 起点线 / 终点线
+  drawCheckeredLine(210);
+  drawCheckeredLine(CONFIG.trackLength);
 }
 
 /** 场景：90年代街机沙漠落日三层视差背景 */
 function renderTrack() {
-  const horizon = viewH * 0.42;
+  const horizon = VIEW.horizon;
 
   // ========== 1. 高饱和日落天空（紫→紫红→橙→金） ==========
   const sky = ctx.createLinearGradient(0, 0, 0, horizon);
@@ -530,7 +755,7 @@ function renderTrack() {
   sky.addColorStop(0.8, '#ff6b35');   // 橙红
   sky.addColorStop(1, '#ffb347');     // 地平线金黄
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, viewW, horizon);
+  ctx.fillRect(0, 0, viewW, horizon + 1);
 
   // ========== 2. 地平线上的巨大落日 ==========
   const sunX = viewW / 2;
@@ -588,11 +813,11 @@ function renderTrack() {
   ctx.fillStyle = sand;
   ctx.fillRect(0, horizon, viewW, viewH - horizon);
 
-  // ========== 5. 中景：仙人掌、岩石（随赛道纵深滚动） ==========
-  for (let wz = Math.floor((camZ - 1400) / 260) * 260; wz < camZ + 900; wz += 260) {
-    const slot = Math.floor(wz / 260);
+  // ========== 5. 中景：仙人掌、岩石（贴合弯道两侧，由远及近） ==========
+  for (let wz = Math.floor((camZ + 4600) / 260) * 260; wz > camZ + 120; wz -= 260) {
+    const slot = Math.round(wz / 260);
     for (const side of [-1, 1]) {
-      const wx = side * (CONFIG.trackWidth + 60 + ((slot * 37) % 50));
+      const wx = trackCenter(wz) + side * (CONFIG.trackWidth + 90 + ((slot * 37) % 50));
       const p = project(wx, wz);
       if (p.sy < -60 || p.sy > viewH + 60) continue;
       if ((slot + (side > 0 ? 1 : 0)) % 2 === 0) drawCactus(p.sx, p.sy, p.scale);
@@ -601,10 +826,10 @@ function renderTrack() {
   }
 
   // ========== 6. 前景：电线杆、路牌、灌木（更近、更大、更快） ==========
-  for (let wz = Math.floor((camZ - 900) / 180) * 180; wz < camZ + 500; wz += 180) {
-    const slot = Math.floor(wz / 180);
+  for (let wz = Math.floor((camZ + 1500) / 180) * 180; wz > camZ + 80; wz -= 180) {
+    const slot = Math.round(wz / 180);
     for (const side of [-1, 1]) {
-      const wx = side * (CONFIG.trackWidth + 30 + ((slot * 53) % 30));
+      const wx = trackCenter(wz) + side * (CONFIG.trackWidth + 60 + ((slot * 53) % 30));
       const p = project(wx, wz);
       if (p.sy < -80 || p.sy > viewH + 80) continue;
       const kind = slot % 3;
@@ -614,41 +839,8 @@ function renderTrack() {
     }
   }
 
-  // ========== 7. 深色柏油路面（压在沙漠之上） ==========
-  const nearL = project(-CONFIG.trackWidth, camZ + 900);
-  const farL  = project(-CONFIG.trackWidth, camZ - 1500);
-  const nearR = project(CONFIG.trackWidth, camZ + 900);
-  const farR  = project(CONFIG.trackWidth, camZ - 1500);
-  ctx.fillStyle = '#2b2b33';
-  ctx.beginPath();
-  ctx.moveTo(nearL.sx, nearL.sy); ctx.lineTo(farL.sx, farL.sy);
-  ctx.lineTo(farR.sx, farR.sy);  ctx.lineTo(nearR.sx, nearR.sy);
-  ctx.closePath(); ctx.fill();
-
-  // 路缘（沙漠色实边路）
-  ctx.fillStyle = '#8a5a2e';
-  for (let wz = camZ - 1400; wz < camZ + 900; wz += 80) {
-    const l = project(-CONFIG.trackWidth, wz), r = project(CONFIG.trackWidth, wz);
-    ctx.fillRect(l.sx - 8 * l.scale, l.sy, 8 * l.scale, 12 * l.scale);
-    ctx.fillRect(r.sx, r.sy, 8 * r.scale, 12 * r.scale);
-  }
-
-  // 中央虚线（复古米白）
-  ctx.fillStyle = '#e8d9a0';
-  for (let wz = camZ - 1400; wz < camZ + 900; wz += 120) {
-    const p1 = project(0, wz), p2 = project(0, wz + 60);
-    ctx.fillRect(p1.sx - 2 * p1.scale, p1.sy, 4 * p1.scale, Math.max(2, p1.sy - p2.sy));
-  }
-
-  // 终点线
-  const f1 = project(-CONFIG.trackWidth, 0), f2 = project(CONFIG.trackWidth, 0);
-  if (f1.sy > 0 && f1.sy < viewH) {
-    const sq = 18 * f1.scale;
-    for (let c = 0; c < Math.ceil((f2.sx - f1.sx) / sq); c++) {
-      ctx.fillStyle = c % 2 ? '#000' : '#fff';
-      ctx.fillRect(f1.sx + c * sq, f1.sy, sq, Math.max(3, sq * 0.5));
-    }
-  }
+  // ========== 7. 弯弯曲曲的柏油赛道（压在沙漠之上） ==========
+  renderRoad();
 }
 
 /**
@@ -747,58 +939,78 @@ function drawBush(x, y, s) {
 function renderRacer(r) {
   const c = r.car.position;
   const p = project(c.x, c.y);
-  if (p.sy < -120 || p.sy > viewH + 120) return;
-  const w = 30 * p.scale, h = 46 * p.scale;
+  if (p.scale < 0.03) return;
+  if (p.sy < -viewH || p.sy > viewH * 1.6) return;
+  const s = p.scale;
+  const bw = 30 * s, bh = 46 * s;
 
-  // 阴影
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  // 玩家贴图（后视图）：贴图四周有透明留白，按 alpha 包围盒把车轮压在地面点上
+  const useImg = r.isPlayer && IMG.player;
+  const iw = 40 * s * CONFIG.imageScale;
+  const ih = useImg ? iw * (IMG.player.naturalHeight / IMG.player.naturalWidth) : 0;
+  const imgW = iw * (SPRITE_RIGHT - SPRITE_LEFT);      // 三轮车实际可见宽度
+  const imgX = p.sx - iw * (SPRITE_LEFT + SPRITE_RIGHT) / 2;
+  const imgBaseY = p.sy - ih * SPRITE_BOTTOM;         // 可见底边(轮胎)贴地
+
+  // 地面阴影
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.beginPath();
-  ctx.ellipse(p.sx, p.sy + h * 0.4, w * 0.6, h * 0.18, 0, 0, Math.PI * 2);
+  const shadowR = useImg ? imgW * 0.55 : bw * 0.8;
+  ctx.ellipse(p.sx, p.sy, shadowR, shadowR * 0.33, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 玩家：贴三轮车图；其他：色块回退
-  if (r.isPlayer && IMG.player) {
-    const iw = 40 * p.scale * CONFIG.imageScale;
-    const ih = 60 * p.scale * CONFIG.imageScale;
-    ctx.drawImage(IMG.player, p.sx - iw / 2, p.sy - ih / 2, iw, ih);
+  // 车身：底部贴地
+  let topY = p.sy - bh;
+  if (useImg) {
+    topY = imgBaseY;
+    ctx.drawImage(IMG.player, imgX, imgBaseY, iw, ih);
   } else {
-    // 车体渐变
-    const grad = ctx.createLinearGradient(p.sx, p.sy - h / 2, p.sx, p.sy + h / 2);
+    const hh = bh;
+    const grad = ctx.createLinearGradient(0, p.sy - hh, 0, p.sy);
     grad.addColorStop(0, r.color);
-    grad.addColorStop(1, '#222');
+    grad.addColorStop(1, '#1e1e24');
     ctx.fillStyle = grad;
-    ctx.fillRect(p.sx - w / 2, p.sy - h / 2, w, h);
+    ctx.beginPath();
+    ctx.moveTo(p.sx - bw * 0.42, p.sy - hh);
+    ctx.lineTo(p.sx + bw * 0.42, p.sy - hh);
+    ctx.lineTo(p.sx + bw * 0.58, p.sy);
+    ctx.lineTo(p.sx - bw * 0.58, p.sy);
+    ctx.closePath();
+    ctx.fill();
+    // 后轮
+    ctx.fillStyle = '#15151a';
+    ctx.fillRect(p.sx - bw * 0.62, p.sy - hh * 0.45, bw * 0.16, hh * 0.42);
+    ctx.fillRect(p.sx + bw * 0.46, p.sy - hh * 0.45, bw * 0.16, hh * 0.42);
   }
 
-  // 人（分离状态单独画）
-  const m = r.man.position;
+  // 骑手 / 摔飞的人
   if (r.state === ST.RIDING || r.state === ST.REBOARD) {
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.arc(p.sx, p.sy - h * 0.55, Math.max(3, 6 * p.scale), 0, Math.PI * 2);
+    ctx.arc(p.sx, topY - Math.max(3, 4 * s), Math.max(2.5, 5 * s), 0, Math.PI * 2);
     ctx.fill();
   } else {
-    const mp = project(m.x, m.y);
+    const mp = project(r.man.position.x, r.man.position.y);
     ctx.fillStyle = '#ffe0b2';
     if (r.state === ST.KNOCKED) {
       ctx.save(); ctx.translate(mp.sx, mp.sy); ctx.rotate(r.flyVX * 0.01);
-      ctx.fillRect(-8 * p.scale, -8 * p.scale, 16 * p.scale, 16 * p.scale);
+      ctx.fillRect(-8 * mp.scale, -8 * mp.scale, 16 * mp.scale, 16 * mp.scale);
       ctx.restore();
     } else {
-      ctx.fillRect(mp.sx - 10 * p.scale, mp.sy - 3 * p.scale, 20 * p.scale, 6 * p.scale);
+      ctx.fillRect(mp.sx - 10 * mp.scale, mp.sy - 3 * mp.scale, 20 * mp.scale, 6 * mp.scale);
     }
   }
 
   // 踹击手臂
   if (r.kickAnim > 0) {
     ctx.fillStyle = '#ff4444';
-    const ax = p.sx + r.kickDir * (w / 2 + 8 * p.scale);
-    ctx.fillRect(ax - 3 * p.scale, p.sy - h * 0.2, 6 * p.scale, h * 0.4);
+    const ax = p.sx + r.kickDir * (bw / 2 + 8 * s);
+    ctx.fillRect(ax - 3 * s, p.sy - bh * 0.8, 6 * s, bh * 0.5);
   }
 
   if (r.isPlayer) {
     ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('你', p.sx, p.sy - h / 2 - 8);
+    ctx.fillText('你', p.sx, topY - Math.max(10, 12 * s));
   }
 }
 
@@ -822,14 +1034,15 @@ function renderParticles() {
 
 /** HUD */
 function renderHud() {
-  const all = [player, ...rivals].sort((a, b) => a.car.position.y - b.car.position.y);
+  // 越靠前 z 越大
+  const all = [player, ...rivals].sort((a, b) => b.car.position.y - a.car.position.y);
   const rank = all.findIndex(v => v.isPlayer) + 1;
-  const dist = Math.max(0, Math.round(player.car.position.y));
+  const dist = Math.max(0, Math.round(CONFIG.trackLength - player.car.position.y));
   const kick = player.kickCooldown <= 0 ? '就绪' : player.kickCooldown.toFixed(1) + 's';
   const stateMap = { 0: '驾驶中', 1: '摔飞!', 2: '躺地', 3: '扶车中...', 4: '上车中' };
   document.getElementById('hud').innerHTML =
     `<div class="rank">第 ${rank} / ${all.length} 名</div>` +
-    `距终点：${dist} px<br>状态：${stateMap[player.state]}<br>踹击：${kick}`;
+    `距终点：${dist} m<br>状态：${stateMap[player.state]}<br>踹击：${kick}`;
   // 速度表（换算成 km/h 观感值）
   document.getElementById('speedNum').textContent = Math.round(Math.abs(player.speed) * 0.6);
 }
@@ -845,7 +1058,7 @@ function showMsg(t) {
 function render() {
   ctx.clearRect(0, 0, viewW, viewH);
   renderTrack();
-  // 远→近绘制
+  // 远→近绘制（z 大 = 远）
   const all = [player, ...rivals].sort((a, b) => b.car.position.y - a.car.position.y);
   for (const r of all) renderRacer(r);
   renderParticles();
