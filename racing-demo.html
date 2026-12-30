@@ -104,7 +104,9 @@
 const CONFIG = Object.freeze({
   trackWidth: 300,
   trackLength: 4000,
-  cameraHeight: 620,
+  cameraHeight: 620,          // 相机在玩家后方的距离(同时是投影焦距)
+  horizonRatio: 0.42,         // 地平线占屏幕高度比例(背景与投影的唯一基准)
+  playerScreenRatio: 0.72,    // 玩家贴在屏幕高度的比例
   // 驾驶手感（调校后）
   playerMaxSpeed: 340,
   playerAccel: 300,          // 油门响应更跟脚
@@ -251,10 +253,12 @@ function resetGame() {
   World.add(engine.world, [player.car, player.man]);
 
   rivals = [];
+  const gridX = [-140, 140, 0];   // 发车格：玩家正前方留出空档，避免起步即追尾
   for (let i = 0; i < CONFIG.aiCount; i++) {
     const colors = ['#4db8ff', '#7ede7e', '#ff7eb9'];
     const r = createRacer('ai' + i, colors[i], false, CONFIG.aiSpeed[i]);
-    placeRacer(r, (i - 1) * 90, CONFIG.trackLength - 160 + i * 40);
+    // 投影修正后 z 越小越靠前：对手必须排在玩家前方才看得见，玩家从末位起跑
+    placeRacer(r, gridX[i], CONFIG.trackLength - 360 - i * 80);
     World.add(engine.world, [r.car, r.man]);
     rivals.push(r);
   }
@@ -506,22 +510,26 @@ function update(dt) {
 }
 
 // ---------- 2.5D 投影 ----------
+/** 地平线：背景与投影共用的唯一基准 */
+function horizonY() { return viewH * CONFIG.horizonRatio; }
+
 /**
- * 世界→屏幕
+ * 世界→屏幕（相机位于玩家后方 cameraHeight 处，灭点锚定地平线）
+ * 深度 d 越小越靠近相机：d→∞ 时 scale→0，坐标收敛到地平线（灭点）
  * @param {number} wx 横向
- * @param {number} wz 纵向
+ * @param {number} wz 纵向(z 越小越靠近终点/前方)
  */
 function project(wx, wz) {
-  const depth = wz - camZ + CONFIG.cameraHeight;
-  const scale = CONFIG.cameraHeight / Math.max(depth, 60);
+  const d = (camZ + CONFIG.cameraHeight) - wz;   // 相机前方距离
+  const scale = CONFIG.cameraHeight / Math.max(d, 16);
   const sx = viewW / 2 + wx * scale;
-  const sy = viewH * 0.72 - (depth - CONFIG.cameraHeight) * 0.9 * scale;
+  const sy = horizonY() + (viewH * CONFIG.playerScreenRatio - horizonY()) * scale;
   return { sx, sy, scale };
 }
 
 /** 场景：90年代街机沙漠落日三层视差背景 */
 function renderTrack() {
-  const horizon = viewH * 0.42;
+  const horizon = horizonY();
 
   // ========== 1. 高饱和日落天空（紫→紫红→橙→金） ==========
   const sky = ctx.createLinearGradient(0, 0, 0, horizon);
@@ -589,7 +597,7 @@ function renderTrack() {
   ctx.fillRect(0, horizon, viewW, viewH - horizon);
 
   // ========== 5. 中景：仙人掌、岩石（随赛道纵深滚动） ==========
-  for (let wz = Math.floor((camZ - 1400) / 260) * 260; wz < camZ + 900; wz += 260) {
+  for (let wz = Math.floor((camZ - 2200) / 260) * 260; wz < camZ + 520; wz += 260) {
     const slot = Math.floor(wz / 260);
     for (const side of [-1, 1]) {
       const wx = side * (CONFIG.trackWidth + 60 + ((slot * 37) % 50));
@@ -601,7 +609,7 @@ function renderTrack() {
   }
 
   // ========== 6. 前景：电线杆、路牌、灌木（更近、更大、更快） ==========
-  for (let wz = Math.floor((camZ - 900) / 180) * 180; wz < camZ + 500; wz += 180) {
+  for (let wz = Math.floor((camZ - 1900) / 180) * 180; wz < camZ + 520; wz += 180) {
     const slot = Math.floor(wz / 180);
     for (const side of [-1, 1]) {
       const wx = side * (CONFIG.trackWidth + 30 + ((slot * 53) % 30));
@@ -614,30 +622,33 @@ function renderTrack() {
     }
   }
 
-  // ========== 7. 深色柏油路面（压在沙漠之上） ==========
-  const nearL = project(-CONFIG.trackWidth, camZ + 900);
-  const farL  = project(-CONFIG.trackWidth, camZ - 1500);
-  const nearR = project(CONFIG.trackWidth, camZ + 900);
-  const farR  = project(CONFIG.trackWidth, camZ - 1500);
+  // ========== 7. 深色柏油路面（近端铺满屏幕下方，远端收敛到地平线） ==========
+  // 直线路的两条边恰好是过灭点的直线，所以近端两点 + 灭点即可精确成楔形，不会再出现水平硬边
+  const nearZ = camZ + CONFIG.cameraHeight - 16;
+  const nearL = project(-CONFIG.trackWidth, nearZ);
+  const nearR = project(CONFIG.trackWidth, nearZ);
   ctx.fillStyle = '#2b2b33';
   ctx.beginPath();
-  ctx.moveTo(nearL.sx, nearL.sy); ctx.lineTo(farL.sx, farL.sy);
-  ctx.lineTo(farR.sx, farR.sy);  ctx.lineTo(nearR.sx, nearR.sy);
+  ctx.moveTo(nearL.sx, nearL.sy);
+  ctx.lineTo(viewW / 2, horizon);          // 灭点 = 地平线，二者同一基准
+  ctx.lineTo(nearR.sx, nearR.sy);
   ctx.closePath(); ctx.fill();
 
-  // 路缘（沙漠色实边路）
+  // 路缘（沙漠色实边路）：按深度取样，远端自然收窄到地平线
   ctx.fillStyle = '#8a5a2e';
-  for (let wz = camZ - 1400; wz < camZ + 900; wz += 80) {
+  for (let d = 320; d < 2600; d += 45) {
+    const wz = camZ + CONFIG.cameraHeight - d;
     const l = project(-CONFIG.trackWidth, wz), r = project(CONFIG.trackWidth, wz);
     ctx.fillRect(l.sx - 8 * l.scale, l.sy, 8 * l.scale, 12 * l.scale);
     ctx.fillRect(r.sx, r.sy, 8 * r.scale, 12 * r.scale);
   }
 
-  // 中央虚线（复古米白）
+  // 中央虚线（复古米白）：每段从近端 depth 画到远端 depth+55
   ctx.fillStyle = '#e8d9a0';
-  for (let wz = camZ - 1400; wz < camZ + 900; wz += 120) {
-    const p1 = project(0, wz), p2 = project(0, wz + 60);
-    ctx.fillRect(p1.sx - 2 * p1.scale, p1.sy, 4 * p1.scale, Math.max(2, p1.sy - p2.sy));
+  for (let d = 320; d < 2600; d += 110) {
+    const p1 = project(0, camZ + CONFIG.cameraHeight - d);
+    const p2 = project(0, camZ + CONFIG.cameraHeight - d - 55);
+    ctx.fillRect(p1.sx - 2 * p1.scale, p2.sy, 4 * p1.scale, Math.max(1.5, p1.sy - p2.sy));
   }
 
   // 终点线

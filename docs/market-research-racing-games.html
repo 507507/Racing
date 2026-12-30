@@ -340,7 +340,7 @@
         <div class="dot" style="left:20%;top:5.5%">4</div>
         <div class="dot" style="left:55%;top:60%">5</div>
       </div>
-      <figcaption>图 1　现状实拍。发车倒计时阶段，镜头已就位，可以看清投影与地平线的错位。</figcaption>
+      <figcaption>图 1　修复前现状实拍。发车倒计时阶段，镜头已就位，可以看清投影与地平线的错位。</figcaption>
     </figure>
     <ol class="legend">
       <li><span class="k">1</span><span><b>路面远端是一条水平硬边</b>，不是消失点。它横切过落日，把太阳切掉一半；同时这条边的高度与背景地平线（<code>0.42H</code>）无关。</span></li>
@@ -373,6 +373,10 @@
 
     <div class="callout warn">
       <b>必须点明的一点：</b>很多「加弯道」的方案会直接改 <code>project()</code> 的横移，但如果不先把背景地平线与投影灭点对齐，弯道只会让「路面飘在天空」的问题更明显。顺序应当是<b>先修投影基准，再上曲率</b>。
+    </div>
+
+    <div class="callout" style="background:#ecf3e6;border-color:#c8dbb9;border-left-color:#4d7c3c">
+      <b>修复状态（2026-12-30，P0-B 已实现）：</b>灭点改为锚定 <code>horizonY()</code>，路面改为「近端两点 + 灭点」的精确楔形，路缘与中线改为按深度取样；同时把发车格移到玩家前方（旧投影方向相反，对手是靠错觉才显得在前）。已在 1366×768 / 1920×1080 / 390×844 三档验证：路面收敛到地平线、落日完整、路边物件落地。上文截图保留为修复前记录。
     </div>
   </section>
 
@@ -797,7 +801,7 @@ hillOffset += (speed / maxSpeed) * seg.curve * 0.002;</code></pre>
 
     <div class="cards">
       <div class="card lvl">
-        <h4>B｜投影与地平线对齐</h4>
+        <h4>B｜投影与地平线对齐 <span class="tag t-p0" style="font-size:10px">已完成 12-30</span></h4>
         <p><b>做法：</b>把 <code>project()</code> 的纵向锚点从 <code>0.72H − 0.9·cameraHeight</code> 改为背景地平线 <code>0.42H</code>；路面不再是两点梯形，改为按固定深度步长采样（如 200 单位一段）并逐段绘制，远段不再使用会被 <code>max(depth,60)</code> 夹成负深度的采样点。</p>
         <p><b>验收：</b>1280×720 / 1920×1080 / 390×844 三档下，路面在远处收敛到地平线、落日完整可见、远处物件不再出现在沙地线以上；弯道未上线前不得出现任何可见的水平硬边。</p>
       </div>
